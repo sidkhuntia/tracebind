@@ -1,0 +1,31 @@
+modules:
+  jira:projectPage:
+    - key: tracebind-project-page
+      resource: project-page/entry
+      resolver:
+        function: resolver
+      render: native
+      title: Tracebind
+  function:
+    - key: resolver
+      handler: index.resolver
+resources:
+  - key: project-page
+    path: src/frontend/project-page
+    entry:
+      entry: index.tsx
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/80f410b1-6456-4687-bbc6-f8fcf097db47

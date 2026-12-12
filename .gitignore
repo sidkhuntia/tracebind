@@ -1,0 +1,9 @@
+node_modules/
+.forge/
+.idea/
+.env*
+!.env.seed.example
+demo-repo/
+coverage/
+scripts/.seed-map.json
+.DS_Store
