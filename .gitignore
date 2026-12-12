@@ -7,3 +7,4 @@ demo-repo/
 coverage/
 scripts/.seed-map.json
 .DS_Store
+.claude/
