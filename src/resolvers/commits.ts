@@ -28,12 +28,15 @@ export function toCommitRow(record: CommitRecord): CommitRow {
   if (record.keyHint) row.keyHint = record.keyHint;
   if (record.resolvedIssueKey) row.resolvedIssueKey = record.resolvedIssueKey;
   const top = record.suggestions?.items[0];
-  if (top) row.topSuggestion = top;
+  if (top) {
+    row.topSuggestion = top;
+    row.suggestionSource = record.suggestions?.source;
+  }
   return row;
 }
 
 function isTab(value: unknown): value is CommitTab {
-  return typeof value === 'string' && value in TAB_FILTERS;
+  return typeof value === 'string' && Object.hasOwn(TAB_FILTERS, value);
 }
 
 export async function listCommits(req: ResolverRequest<{ tab?: unknown; cursor?: unknown }>): Promise<CommitPage> {

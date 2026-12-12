@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('../../src/clients/jira', () => ({ canBrowseProject: vi.fn() }));
+import { canBrowseProject } from '../../src/clients/jira';
 vi.mock('../../src/storage/commits', () => ({ findByHashPrefix: vi.fn(), listByProject: vi.fn() }));
 vi.mock('../../src/ranking/suggest', () => ({ suggestForCommit: vi.fn() }));
 
@@ -30,6 +32,16 @@ const record = (over: Partial<CommitRecord> = {}): CommitRecord => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(canBrowseProject).mockResolvedValue(true);
+});
+
+it('checks Jira access before reading either action’s stored commits', async () => {
+  vi.mocked(canBrowseProject).mockResolvedValue(false);
+  expect(await listUntrackedAction({ projectKey: 'OPS' })).toMatch(/access/);
+  expect(await suggestIssueAction({ projectKey: 'OPS', commitHash: 'abcdef1' })).toMatch(/access/);
+  expect(canBrowseProject).toHaveBeenCalledWith('OPS');
+  expect(listByProject).not.toHaveBeenCalled();
+  expect(findByHashPrefix).not.toHaveBeenCalled();
 });
 
 describe('suggestIssueAction', () => {

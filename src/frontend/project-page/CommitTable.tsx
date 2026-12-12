@@ -8,9 +8,9 @@ import {
   Stack,
   Text,
 } from '@forge/react';
-import type { CommitRow, Suggestion } from '../../shared/types';
+import type { CommitRow } from '../../shared/types';
 import type { CommitTab } from '../../resolvers/types';
-import { formatDate } from './format';
+import { formatDate, formatSuggestion } from './format';
 import { useSuggestions } from './useSuggestions';
 
 const ROWS_PER_PAGE = 20;
@@ -47,11 +47,9 @@ function statusCell(row: CommitRow) {
   return <Lozenge appearance="default">No key</Lozenge>;
 }
 
-const formatSuggestion = (s: Suggestion) => `${s.issueKey} · ${Math.round(s.confidence)}%`;
-
 const SuggestedCell = ({ row }: { row: CommitRow }) => {
   const { state, suggest } = useSuggestions(row);
-  if (state.suggestion) return <Text>{formatSuggestion(state.suggestion)}</Text>;
+  if (state.suggestion) return <Text>{formatSuggestion(state.suggestion, state.source)}</Text>;
   if (state.empty) return <Text>No match found</Text>;
   return (
     <Stack space="space.050">

@@ -12,11 +12,16 @@ Commit mix (40): 16 linked, 4 lowercase key, 3 transposed prefix, 2 nonexistent 
 
 ## 3-minute script
 
-1. 0:00 Open the repo page in Bitbucket. Say: 40 commits, only some mention an issue.
-2. 0:20 Open Tracebind. Show the overview: linked, mistyped and unlinked counts after the first scan.
-3. 0:50 Mistyped tab: `shop-3`, `SHPO-7`, `SHOP-999`. Show the hint for the ones with a likely fix, and that the nonexistent key is flagged, not guessed.
-4. 1:20 Unlinked tab: open "handle expired session in auth middleware redirect". Show the suggested issue (login redirect loops) with its reason.
-5. 1:50 Accept a suggestion and show the link appear on the commit and on the Jira issue.
-6. 2:15 Push a new commit with a key to `main`. Show the webhook updating the list without a manual scan.
-7. 2:40 Branch-only case: the audit log commit is linked through `feature/SHOP-12-audit-log`.
-8. 2:55 Close on the noise commits ("bump deps") staying unlinked on purpose.
+Before recording, use a dedicated demo site. Connect the seeded repository, run **Scan now** and refresh after it finishes. Save the report space and confirm Rovo is available. Pick a real untracked hash, a typo, and a likely issue match. Use the actual Jira keys from the seed map. Have Bitbucket, Jira and Confluence open.
+
+| Time | Show and say |
+| --- | --- |
+| 0:00–0:20 | Open a Bitbucket commit with no issue key. “Someone fixed a login redirect. How do we find the Jira ticket without asking the author?” |
+| 0:20–0:45 | Open **Tracebind → Untracked**. Point to the missing-key and mistyped counts. Find a lowercase or transposed key and show the suggested correction if available. |
+| 0:45–1:10 | Ask Tracebind in Rovo “Suggest an issue for commit HASH in SHOP.” Substitute the chosen hash. Read one reason and compare it with the commit message. |
+| 1:10–1:40 | Choose **Link** on that row in Jira. Review the key and reason, confirm, then open the issue from **Resolved**. Follow its commit link back to Bitbucket. |
+| 1:40–2:05 | On a different row, open **Create ticket**. Show the prefilled summary and description. Cancel if the change already has a ticket. Use **Ignore** on a noise commit and show **Ignored → Restore**. |
+| 2:05–2:40 | In **Settings**, choose **Publish report now**. Open the Confluence page. Point out one remaining commit and show that the resolved commit is absent. |
+| 2:40–3:00 | Return to **Untracked**. “A push adds work to this list. A reviewer decides what belongs in Jira. The weekly report shows what still needs attention.” |
+
+If the model is unavailable, show the **Keyword match** label and explain how a reviewer can enter another key. If publishing is slow, open a previously prepared report and identify it as an earlier snapshot.

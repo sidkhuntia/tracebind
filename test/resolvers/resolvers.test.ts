@@ -75,6 +75,7 @@ describe('listCommits', () => {
 
   it('never returns another project and rejects unknown tabs', async () => {
     expect((await hashes('untracked')).includes('9999999')).toBe(false);
+    await expect(listCommits(req({ tab: 'constructor' }))).rejects.toThrow(TracebindError);
     await expect(listCommits(req({ tab: 'bogus' }))).rejects.toThrow(TracebindError);
   });
 
@@ -84,7 +85,7 @@ describe('listCommits', () => {
     const { rows } = await listCommits(req({ tab: 'untracked' }));
     expect(rows[0]).toEqual({
       id: id('1111111b'), shortHash: '1111111', url: 'https://bb/1111111b', firstLine: 'fix thing', authorName: 'Ada',
-      date: '2026-12-09T00:00:00Z', status: 'nokey', badKeys: [], resolution: 'open', repo: 'ws/shop-api', topSuggestion: suggestion,
+      date: '2026-12-09T00:00:00Z', status: 'nokey', badKeys: [], resolution: 'open', repo: 'ws/shop-api', topSuggestion: suggestion, suggestionSource: 'heuristic',
     });
     const mistyped = (await listCommits(req({ tab: 'untracked' }))).rows.find((r) => r.shortHash === 'bbbbbbb');
     expect(mistyped).toMatchObject({ badKeys: ['shop-3'], keyHint: 'SHOP-3' });

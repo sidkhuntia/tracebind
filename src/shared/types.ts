@@ -72,6 +72,7 @@ export interface CommitRow {
   badKeys: string[];
   keyHint?: string;
   topSuggestion?: Suggestion;
+  suggestionSource?: SuggestionSet['source'];
   resolution: Resolution;
   resolvedIssueKey?: string;
   repo: string;

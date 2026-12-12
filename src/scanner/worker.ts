@@ -45,7 +45,7 @@ async function recordError(repo: RepoRef, err: unknown): Promise<void> {
 function shouldRetry(err: unknown, retryCount: number): boolean {
   if (retryCount >= MAX_RETRIES) return false;
   // Config and permission problems (4xx) will not fix themselves; rate limits and unknown faults may.
-  return !(err instanceof TracebindError) || err.code === 'http_429';
+  return !(err instanceof TracebindError) || err.code === 'http_429' || /^http_5[0-9]{2}$/.test(err.code);
 }
 
 export async function scanWorker(event: AsyncEvent): Promise<InvocationError | void> {
@@ -63,7 +63,7 @@ export async function scanWorker(event: AsyncEvent): Promise<InvocationError | v
       return new InvocationError({
         retryAfter: RETRY_AFTER_SECONDS,
         retryReason:
-          err instanceof TracebindError
+          err instanceof TracebindError && err.code === 'http_429'
             ? InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED
             : InvocationErrorCode.FUNCTION_RETRY_REQUEST,
       });

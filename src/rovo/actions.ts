@@ -1,3 +1,4 @@
+import { canBrowseProject } from '../clients/jira';
 import { suggestForCommit } from '../ranking/suggest';
 import { toUserMessage } from '../shared/errors';
 import type { CommitRecord } from '../shared/types';
@@ -14,6 +15,7 @@ const PAGE_LIMIT = 100;
 
 type ProjectResolution = { projectKey: string } | { message: string };
 
+const NO_ACCESS = 'Choose a Jira project you can browse, or ask its administrator for access.';
 const ASK_PROJECT = 'Tell me which Jira project to search, for example SHOP.';
 
 function resolveProject(payload: ListPayload): ProjectResolution {
@@ -32,6 +34,7 @@ export async function suggestIssueAction(payload: SuggestPayload): Promise<objec
   const hash = payload.commitHash?.trim();
   if (!hash) return 'Tell me which commit, by its hash (at least 7 characters).';
   try {
+    if (!(await canBrowseProject(project.projectKey))) return NO_ACCESS;
     return await suggestFor(hash, project.projectKey);
   } catch (err) {
     return toUserMessage(err);
@@ -81,6 +84,7 @@ export async function listUntrackedAction(payload: ListPayload): Promise<object 
   const project = resolveProject(payload);
   if ('message' in project) return project.message;
   try {
+    if (!(await canBrowseProject(project.projectKey))) return NO_ACCESS;
     const records = await collectUntracked(project.projectKey);
     const rows = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_ROWS);
     return {

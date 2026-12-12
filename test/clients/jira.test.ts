@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@forge/api', async () => (await import('./fake-api')).forgeApiModule);
 vi.mock('@forge/kvs', async () => (await import('../storage/fake-kvs')).kvsModule);
 
-import { bulkFetchIssues, createRemoteLink, hasProjectAdmin, listProjectKeys, searchOpenIssues } from '../../src/clients/jira';
+import { canBrowseProject, bulkFetchIssues, createRemoteLink, hasProjectAdmin, listProjectKeys, searchOpenIssues } from '../../src/clients/jira';
 import { store } from '../storage/fake-kvs';
 import { jsonResponse, requestJira, routeValue } from './fake-api';
 
@@ -91,4 +91,12 @@ describe('writes and permissions', () => {
     requestJira.mockResolvedValueOnce(jsonResponse({}, 403));
     await expect(hasProjectAdmin('SHOP')).rejects.toMatchObject({ code: 'http_403' });
   });
+});
+
+it('checks Browse Projects for the requested key and defaults to denied', async () => {
+  requestJira.mockResolvedValueOnce(jsonResponse({ permissions: { BROWSE_PROJECTS: { havePermission: true } } }));
+  expect(await canBrowseProject('SHOP')).toBe(true);
+  expect(routeValue(requestJira.mock.calls[0])).toBe('/rest/api/3/mypermissions?projectKey=SHOP&permissions=BROWSE_PROJECTS');
+  requestJira.mockResolvedValueOnce(jsonResponse({ permissions: {} }));
+  expect(await canBrowseProject('SHOP')).toBe(false);
 });

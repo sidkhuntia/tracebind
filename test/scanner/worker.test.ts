@@ -47,6 +47,12 @@ describe('scanWorker', () => {
     expect(setScanState).toHaveBeenCalledWith(body.repo, { lastHash: 'h', lastError: 'Bitbucket rejected the token' });
   });
 
+  it('retries temporary upstream failures within the same retry budget', async () => {
+    vi.mocked(scanRange).mockRejectedValue(new TracebindError('http_503', 'Unavailable'));
+    expect(await scanWorker(event(body))).toMatchObject({ _retry: true });
+    expect(await scanWorker(event(body, 3))).toBeUndefined();
+  });
+
   it('requests a retry on rate limiting', async () => {
     vi.mocked(scanRange).mockRejectedValue(new TracebindError('http_429', 'slow down'));
     expect(await scanWorker(event(body))).toMatchObject({ _retry: true });

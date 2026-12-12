@@ -176,6 +176,16 @@ export async function createRemoteLink(issueKey: string, body: RemoteLinkBody, a
   await jiraRequest(as, route`/rest/api/3/issue/${issueKey}/remotelink`, { method: 'POST', body });
 }
 
+// Rovo accepts a project key in chat. Check the caller's access before
+// reading project data from Forge storage, which has no per-user permissions.
+export async function canBrowseProject(projectKey: string): Promise<boolean> {
+  const result = await jiraJson<{ permissions?: { BROWSE_PROJECTS?: { havePermission?: boolean } } }>(
+    'user',
+    route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=BROWSE_PROJECTS`,
+  );
+  return result.permissions?.BROWSE_PROJECTS?.havePermission === true;
+}
+
 export async function hasProjectAdmin(projectKey: string): Promise<boolean> {
   const result = await jiraJson<{ permissions?: { ADMINISTER_PROJECTS?: { havePermission?: boolean } } }>(
     'user',

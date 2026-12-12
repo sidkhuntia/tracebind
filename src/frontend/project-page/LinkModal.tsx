@@ -14,6 +14,7 @@ import {
   Textfield,
 } from '@forge/react';
 import type { CommitRow, Suggestion, SuggestionSet } from '../../shared/types';
+import { formatSuggestion } from './format';
 import { ErrorBanner } from './Feedback';
 import { call, useAction } from './hooks';
 
@@ -26,13 +27,11 @@ interface Props {
   onDone: () => void;
 }
 
-const optionLabel = (s: Suggestion) => `${s.issueKey} · ${Math.round(s.confidence)}% — ${s.reason}`;
-
 function useTopSuggestions(id: string) {
-  const [state, setState] = useState<{ loading: boolean; items: Suggestion[]; error?: string }>({ loading: true, items: [] });
+  const [state, setState] = useState<{ loading: boolean; items: Suggestion[]; source?: SuggestionSet['source']; error?: string }>({ loading: true, items: [] });
   useEffect(() => {
     void call<SuggestionSet>('getSuggestions', { id }).then((result) => {
-      setState(result.ok ? { loading: false, items: result.data.items.slice(0, TOP_SUGGESTIONS) } : { loading: false, items: [], error: result.error });
+      setState(result.ok ? { loading: false, source: result.data.source, items: result.data.items.slice(0, TOP_SUGGESTIONS) } : { loading: false, items: [], error: result.error });
     });
   }, [id]);
   return state;
@@ -47,7 +46,7 @@ export const LinkModal = ({ row, onClose, onDone }: Props) => {
   const selected = choice ?? (!suggestions.loading && suggestions.items.length === 0 ? OTHER : undefined);
   const target = selected === OTHER ? typedKey.trim().toUpperCase() : selected;
   const options = [
-    ...suggestions.items.map((s) => ({ name: 'issue', value: s.issueKey, label: optionLabel(s) })),
+    ...suggestions.items.map((s) => ({ name: 'issue', value: s.issueKey, label: `${formatSuggestion(s, suggestions.source)} — ${s.reason}` })),
     { name: 'issue', value: OTHER, label: 'Another issue key' },
   ];
 
