@@ -1,36 +1,20 @@
 import Resolver from '@forge/resolver';
-import { TracebindError, fail, ok } from '../shared/errors';
-import type { CommitStatus, RepoRef, Result } from '../shared/types';
+import { safe } from './context';
+import { ignoreCommit, listCommits, restoreCommit } from './commits';
+import { getOverview } from './overview';
+import { connectRepo, disconnectRepo, getWebhookUrl, saveReportSettings, scanNow } from './settings';
 
-export interface Overview {
-  projectKey: string;
-  repos: RepoRef[];
-  counts: Partial<Record<CommitStatus, number>>;
-  lastScanAt?: string;
-  isAdmin: boolean;
-}
-
-interface ProjectContext {
-  extension?: { project?: { key?: string } };
-}
-
-function projectKeyFrom(context: ProjectContext): string {
-  const key = context.extension?.project?.key;
-  if (!key) {
-    throw new TracebindError('no_project', 'Tracebind could not tell which Jira project this is. Open it from a project page.');
-  }
-  return key;
-}
-
-function getOverview(context: ProjectContext): Result<Overview> {
-  try {
-    return ok({ projectKey: projectKeyFrom(context), repos: [], counts: {}, lastScanAt: undefined, isAdmin: false });
-  } catch (err) {
-    return fail(err);
-  }
-}
+export type { CommitPage, CommitTab, Overview, RepoStatus } from './types';
 
 const resolver = new Resolver();
-resolver.define('getOverview', (req) => getOverview(req.context));
+resolver.define('getOverview', safe(getOverview));
+resolver.define('listCommits', safe(listCommits));
+resolver.define('ignoreCommit', safe(ignoreCommit));
+resolver.define('restoreCommit', safe(restoreCommit));
+resolver.define('connectRepo', safe(connectRepo));
+resolver.define('disconnectRepo', safe(disconnectRepo));
+resolver.define('scanNow', safe(scanNow));
+resolver.define('getWebhookUrl', safe(getWebhookUrl));
+resolver.define('saveReportSettings', safe(saveReportSettings));
 
 export const handler = resolver.getDefinitions();
