@@ -153,9 +153,21 @@ describe('createTicket', () => {
     vi.mocked(createRemoteLink).mockRejectedValue(new TracebindError('http_403', 'Jira (403) denied access.'));
     expect(await safe(createTicket)(req({ id: ID, issueTypeId: '10', values }))).toEqual({
       ok: true,
-      data: { issueKey: 'SHOP-21', warning: "Created SHOP-21, but couldn't add the commit link: Jira (403) denied access. Use Link to retry." },
+      data: { issueKey: 'SHOP-21', warning: "Created SHOP-21, but couldn't add the commit link: Jira (403) denied access. Use Link in Resolved to retry." },
     });
     expect(await getCommitById(ID)).toMatchObject({ resolution: 'created', resolvedIssueKey: 'SHOP-21' });
+  });
+
+  it('retries the remote link without creating another issue or losing the creation record', async () => {
+    vi.mocked(createRemoteLink).mockRejectedValueOnce(new Error('Unavailable'));
+    await safe(createTicket)(req({ id: ID, issueTypeId: '10', values }));
+    const before = await getCommitById(ID);
+    expect(await safe(linkCommit)(req({ id: ID, issueKey: 'SHOP-21' }))).toEqual({
+      ok: true, data: { issueKey: 'SHOP-21' },
+    });
+    expect(createIssue).toHaveBeenCalledTimes(1);
+    expect(createRemoteLink).toHaveBeenCalledTimes(2);
+    expect(await getCommitById(ID)).toEqual(before);
   });
 
   it('rejects a missing required field by name without creating anything', async () => {

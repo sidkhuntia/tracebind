@@ -104,7 +104,14 @@ export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore,
     ];
     if (tab === 'resolved') {
       const key = row.resolvedIssueKey;
-      return [...base, key ? <Link href={`/browse/${key}`} openNewTab>{key}</Link> : <Text>Unknown</Text>];
+      return [...base, key ? (
+        <Stack space="space.050">
+          <Link href={`/browse/${key}`} openNewTab>{key}</Link>
+          {row.resolution === 'created' ? (
+            <Button spacing="compact" onClick={() => onLink(row)}>Link</Button>
+          ) : null}
+        </Stack>
+      ) : <Text>Unknown</Text>];
     }
     if (tab === 'ignored') return [...base, statusCell(row), actions(row)];
     return [...base, statusCell(row), <SuggestedCell row={row} />, actions(row)];

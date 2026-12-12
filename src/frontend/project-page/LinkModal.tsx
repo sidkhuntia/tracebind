@@ -40,8 +40,8 @@ function useTopSuggestions(id: string) {
 
 export const LinkModal = ({ row, onClose, onDone }: Props) => {
   const suggestions = useTopSuggestions(row.id);
-  const [choice, setChoice] = useState<string | undefined>();
-  const [typedKey, setTypedKey] = useState('');
+  const [choice, setChoice] = useState<string | undefined>(row.resolvedIssueKey ? OTHER : undefined);
+  const [typedKey, setTypedKey] = useState(row.resolvedIssueKey ?? '');
   const link = useAction('linkCommit', onDone);
 
   const selected = choice ?? (!suggestions.loading && suggestions.items.length === 0 ? OTHER : undefined);

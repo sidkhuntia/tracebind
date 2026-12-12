@@ -57,6 +57,10 @@ export async function linkCommitToIssue(record: CommitRecord, rawKey: string, ac
   } catch (err) {
     throw new TracebindError('link_failed', `Couldn't add the commit link to ${issueKey}: ${reasonOf(err)}. The commit was not changed.`);
   }
-  await setResolution(commitId(record.repo, record.hash), 'linked', { issueKey, accountId });
+  // Jira upserts the remote link by globalId. Retrying it for the original
+  // ticket should preserve who created that ticket and when.
+  if (record.resolution !== 'created' || record.resolvedIssueKey !== issueKey) {
+    await setResolution(commitId(record.repo, record.hash), 'linked', { issueKey, accountId });
+  }
   return { issueKey };
 }

@@ -60,7 +60,7 @@ async function linkAfterCreate(record: CommitRecord, issueKey: string): Promise<
     await addCommitLink(record, issueKey);
     return undefined;
   } catch (err) {
-    return `Created ${issueKey}, but couldn't add the commit link: ${reasonOf(err)}. Use Link to retry.`;
+    return `Created ${issueKey}, but couldn't add the commit link: ${reasonOf(err)}. Use Link in Resolved to retry.`;
   }
 }
 
