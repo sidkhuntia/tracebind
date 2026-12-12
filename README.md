@@ -36,7 +36,7 @@ Create a [Bitbucket API token](https://support.atlassian.com/bitbucket-cloud/doc
 ```sh
 forge variables set --encrypt -e development BITBUCKET_TOKEN
 forge variables set --encrypt -e development BITBUCKET_WEBHOOK_SECRET
-forge deploy --non-interactive --e development
+forge deploy --non-interactive --environment development
 forge install --non-interactive --site example.atlassian.net --product jira --environment development
 ```
 
