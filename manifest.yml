@@ -6,6 +6,49 @@ modules:
         function: resolver
       render: native
       title: Tracebind
+  rovo:agent:
+    - key: tracebind-agent
+      name: Tracebind
+      description: Finds Bitbucket commits with no Jira issue and suggests where each one belongs.
+      prompt: resource:agent-prompt;agent.txt
+      conversationStarters:
+        - Which commits in this project have no Jira issue?
+        - Suggest an issue for commit 3f2a9c1
+      actions:
+        - suggest-issue
+        - list-untracked-commits
+  action:
+    - key: suggest-issue
+      name: suggest_issue
+      function: suggest-issue-fn
+      actionVerb: GET
+      description: Suggests the three open Jira issues that best match a Bitbucket commit, each with a confidence score and a one-line reason.
+      inputs:
+        commitHash:
+          title: Commit hash
+          type: string
+          required: true
+          description: Full or short (7+ characters) Bitbucket commit hash.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project to search. Defaults to the current project.
+    - key: list-untracked-commits
+      name: list_untracked_commits
+      function: list-untracked-fn
+      actionVerb: GET
+      description: Lists commits in a Jira project's connected repos that have no Jira issue or a mistyped key.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project. Defaults to the current project.
+  llm:
+    - key: tracebind-llm
+      model:
+        - claude
   webtrigger:
     - key: bitbucket-push
       function: webhook-fn
@@ -21,6 +64,10 @@ modules:
       function: backfill-fn
       interval: day
   function:
+    - key: suggest-issue-fn
+      handler: index.suggestIssueAction
+    - key: list-untracked-fn
+      handler: index.listUntrackedAction
     - key: resolver
       handler: index.resolver
     - key: webhook-fn
@@ -31,6 +78,8 @@ modules:
     - key: backfill-fn
       handler: index.runBackfill
 resources:
+  - key: agent-prompt
+    path: prompts
   - key: project-page
     path: src/frontend/project-page
     entry:
