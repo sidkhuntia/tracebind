@@ -24,7 +24,6 @@ interface Props {
   tab: CommitTab;
   rows: CommitRow[];
   busyId?: string;
-  isLoading: boolean;
   onIgnore: (row: CommitRow) => void;
   onRestore: (row: CommitRow) => void;
   onLink: (row: CommitRow) => void;
@@ -61,7 +60,7 @@ const SuggestedCell = ({ row }: { row: CommitRow }) => {
   );
 };
 
-export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore, onLink, onCreate }: Props) => {
+export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, onCreate }: Props) => {
   const actions = (row: CommitRow) => {
     const disabled = busyId === row.id;
     if (tab === 'ignored') {
@@ -122,7 +121,7 @@ export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore,
 
   return (
     <>
-      <DynamicTable head={header(labels)} rows={tableRows} rowsPerPage={ROWS_PER_PAGE} isLoading={isLoading} emptyView={<Text>{EMPTY_VIEW[tab]}</Text>} />
+      <DynamicTable head={header(labels)} rows={tableRows} rowsPerPage={ROWS_PER_PAGE} emptyView={<Text>{EMPTY_VIEW[tab]}</Text>} />
     </>
   );
 };

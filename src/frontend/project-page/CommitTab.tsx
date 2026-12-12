@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Spinner } from '@forge/react';
+import { Button, Inline, Spinner, Stack, Text } from '@forge/react';
 import type { CommitPage, CommitTab as Tab } from '../../resolvers/types';
 import type { CommitRow } from '../../shared/types';
 import { CommitTable } from './CommitTable';
@@ -19,6 +19,7 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
   const [rows, setRows] = useState<CommitRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [busyId, setBusyId] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [dialog, setDialog] = useState<Dialog | undefined>();
@@ -34,6 +35,7 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
       } else {
         setError(result.error);
       }
+      setLoaded(true);
       setLoading(false);
     },
     [tab],
@@ -62,16 +64,21 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
     onChanged();
   };
 
-  if (loading && rows.length === 0 && !error) return <Spinner label="Loading commits" />;
+  if (!loaded && loading) return <Spinner label="Loading commits" />;
 
   return (
-    <>
-      {error ? <ErrorBanner message={error} title="Tracebind could not update this list" /> : null}
+    <Stack space="space.150">
+      {error ? (
+        <Stack space="space.100">
+          <ErrorBanner message={error} title="Tracebind could not update this list" />
+          <Button isDisabled={loading} onClick={() => void load()}>Retry</Button>
+        </Stack>
+      ) : null}
+      {loading ? <Inline space="space.100"><Spinner label="Refreshing commits" size="small" /><Text>Refreshing commits…</Text></Inline> : null}
       <CommitTable
         tab={tab}
         rows={rows}
         busyId={busyId}
-        isLoading={loading}
         onIgnore={(row) => void mutate('ignoreCommit', row)}
         onRestore={(row) => void mutate('restoreCommit', row)}
         onLink={(row) => setDialog({ kind: 'link', row })}
@@ -84,6 +91,6 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
           Load more
         </Button>
       ) : null}
-    </>
+    </Stack>
   );
 };

@@ -3,7 +3,8 @@ import type { Suggestion, SuggestionSet } from '../../shared/types';
 // Both the cached table cell and the live dialog should identify keyword scores.
 export function formatSuggestion(item: Suggestion, source?: SuggestionSet['source']): string {
   const score = Math.round(item.confidence);
-  return `${item.issueKey} · ${score}%${source === 'heuristic' ? ' · Keyword match' : ''}`;
+  const method = source === 'heuristic' ? ' · Keyword match' : source === 'llm' ? ' · AI match' : '';
+  return `${item.issueKey} · ${score}%${method}`;
 }
 
 const MINUTE = 60_000;
