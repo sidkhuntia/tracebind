@@ -20,6 +20,9 @@ importers:
       '@forge/kvs':
         specifier: ^2.1.4
         version: 2.1.4(typescript@7.0.2)
+      '@forge/llm':
+        specifier: ^1.1.1
+        version: 1.1.1(typescript@7.0.2)
       '@forge/react':
         specifier: ^12.6.1
         version: 12.6.1(prop-types@15.8.1)(react-dom@18.3.1(react@18.3.1))(typescript@7.0.2)
@@ -794,6 +797,14 @@ packages:
 
   '@forge/kvs@2.1.4':
     resolution: {integrity: sha512-jpxeHOoUi+lPVdCz0WMTotVyP1yzatKpp/+h+hqwdriXE7MfLgQhwqZ8y/75Pk7eGEhQIPJiQL5H1jJlnoD7kg==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@forge/llm@1.1.1':
+    resolution: {integrity: sha512-kpv/bg+jnOUMwcaNmVO9vXGLJrHtrOAajfbx29Z/K9W8UlMVg1UYl/m9jovc4jNOuWWBnvz1WzNZtQNifQwVLg==}
     peerDependencies:
       typescript: '>=5.0.0'
     peerDependenciesMeta:
@@ -3595,6 +3606,12 @@ snapshots:
       typescript: 7.0.2
 
   '@forge/kvs@2.1.4(typescript@7.0.2)':
+    dependencies:
+      '@forge/api': 8.6.0(typescript@7.0.2)
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@forge/llm@1.1.1(typescript@7.0.2)':
     dependencies:
       '@forge/api': 8.6.0(typescript@7.0.2)
     optionalDependencies:
