@@ -1,16 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Button,
   ButtonGroup,
   DynamicTable,
   Link,
   Lozenge,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-  ModalTransition,
   Stack,
   Text,
 } from '@forge/react';
@@ -33,8 +27,8 @@ interface Props {
   isLoading: boolean;
   onIgnore: (row: CommitRow) => void;
   onRestore: (row: CommitRow) => void;
-  onLink?: (row: CommitRow) => void;
-  onCreate?: (row: CommitRow) => void;
+  onLink: (row: CommitRow) => void;
+  onCreate: (row: CommitRow) => void;
 }
 
 const header = (labels: string[]) => ({
@@ -69,27 +63,7 @@ const SuggestedCell = ({ row }: { row: CommitRow }) => {
   );
 };
 
-const PlaceholderModal = ({ title, onClose }: { title: string; onClose: () => void }) => (
-  <ModalTransition>
-    <Modal onClose={onClose}>
-      <ModalHeader>
-        <ModalTitle>{title}</ModalTitle>
-      </ModalHeader>
-      <ModalBody>
-        <Text>Coming in the next step.</Text>
-      </ModalBody>
-      <ModalFooter>
-        <Button appearance="primary" onClick={onClose}>
-          Close
-        </Button>
-      </ModalFooter>
-    </Modal>
-  </ModalTransition>
-);
-
 export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore, onLink, onCreate }: Props) => {
-  const [placeholder, setPlaceholder] = useState<'link' | 'create' | undefined>();
-
   const actions = (row: CommitRow) => {
     const disabled = busyId === row.id;
     if (tab === 'ignored') {
@@ -101,10 +75,10 @@ export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore,
     }
     return (
       <ButtonGroup label="Commit actions">
-        <Button spacing="compact" isDisabled={disabled} onClick={() => (onLink ? onLink(row) : setPlaceholder('link'))}>
+        <Button spacing="compact" isDisabled={disabled} onClick={() => onLink(row)}>
           Link
         </Button>
-        <Button spacing="compact" isDisabled={disabled} onClick={() => (onCreate ? onCreate(row) : setPlaceholder('create'))}>
+        <Button spacing="compact" isDisabled={disabled} onClick={() => onCreate(row)}>
           Create ticket
         </Button>
         <Button spacing="compact" isDisabled={disabled} onClick={() => onIgnore(row)}>
@@ -144,8 +118,6 @@ export const CommitTable = ({ tab, rows, busyId, isLoading, onIgnore, onRestore,
   return (
     <>
       <DynamicTable head={header(labels)} rows={tableRows} rowsPerPage={ROWS_PER_PAGE} isLoading={isLoading} emptyView={<Text>{EMPTY_VIEW[tab]}</Text>} />
-      {placeholder === 'link' ? <PlaceholderModal title="Link commit to an issue" onClose={() => setPlaceholder(undefined)} /> : null}
-      {placeholder === 'create' ? <PlaceholderModal title="Create ticket" onClose={() => setPlaceholder(undefined)} /> : null}
     </>
   );
 };

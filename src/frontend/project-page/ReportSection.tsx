@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Form, FormFooter, Heading, Label, Stack, Text, Textfield } from '@forge/react';
+import { Button, Form, FormFooter, Heading, Label, Link, Stack, Text, Textfield } from '@forge/react';
 import { ErrorBanner } from './Feedback';
 import { useAction } from './hooks';
 
@@ -16,6 +16,9 @@ export const ReportSection = ({ spaceKey, isAdmin, onChanged }: Props) => {
     setSaved(true);
     await onChanged();
   });
+
+  const publish = useAction<{ pageUrl: string }>('publishReportNow');
+  const [pageUrl, setPageUrl] = useState<string | undefined>();
 
   return (
     <Stack space="space.100">
@@ -35,6 +38,22 @@ export const ReportSection = ({ spaceKey, isAdmin, onChanged }: Props) => {
       ) : (
         <Text>{spaceKey ? `Space key: ${spaceKey}` : 'No space configured.'}</Text>
       )}
+      {isAdmin ? (
+        <Stack space="space.100">
+          <Button
+            isDisabled={publish.busy || !spaceKey}
+            onClick={async () => {
+              setPageUrl(undefined);
+              setPageUrl((await publish.run())?.pageUrl);
+            }}
+          >
+            {publish.busy ? 'Publishing…' : 'Publish report now'}
+          </Button>
+          {spaceKey ? null : <Text>Save a space key before publishing.</Text>}
+          {pageUrl ? <Link href={pageUrl} openNewTab>Open the published report</Link> : null}
+          {publish.error ? <ErrorBanner message={publish.error} title="Could not publish the report" /> : null}
+        </Stack>
+      ) : null}
       {save.error ? <ErrorBanner message={save.error} title="Could not save the report settings" /> : null}
     </Stack>
   );

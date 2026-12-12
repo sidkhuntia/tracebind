@@ -4,7 +4,11 @@ import type { CommitPage, CommitTab as Tab } from '../../resolvers/types';
 import type { CommitRow } from '../../shared/types';
 import { CommitTable } from './CommitTable';
 import { ErrorBanner } from './Feedback';
+import { CreateTicketModal } from './CreateTicketModal';
 import { call } from './hooks';
+import { LinkModal } from './LinkModal';
+
+type Dialog = { kind: 'link' | 'create'; row: CommitRow };
 
 interface Props {
   tab: Tab;
@@ -17,6 +21,7 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
+  const [dialog, setDialog] = useState<Dialog | undefined>();
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -50,6 +55,13 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
     onChanged();
   };
 
+  const closeDialog = () => setDialog(undefined);
+  const finishDialog = async () => {
+    closeDialog();
+    await load();
+    onChanged();
+  };
+
   if (loading && rows.length === 0 && !error) return <Spinner label="Loading commits" />;
 
   return (
@@ -62,7 +74,11 @@ export const CommitTab = ({ tab, onChanged }: Props) => {
         isLoading={loading}
         onIgnore={(row) => void mutate('ignoreCommit', row)}
         onRestore={(row) => void mutate('restoreCommit', row)}
+        onLink={(row) => setDialog({ kind: 'link', row })}
+        onCreate={(row) => setDialog({ kind: 'create', row })}
       />
+      {dialog?.kind === 'link' ? <LinkModal row={dialog.row} onClose={closeDialog} onDone={() => void finishDialog()} /> : null}
+      {dialog?.kind === 'create' ? <CreateTicketModal row={dialog.row} onClose={closeDialog} onDone={() => void finishDialog()} /> : null}
       {nextCursor ? (
         <Button isDisabled={loading} onClick={() => void load(nextCursor)}>
           Load more
