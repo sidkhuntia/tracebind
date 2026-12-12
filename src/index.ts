@@ -1,1 +1,4 @@
 export { handler as resolver } from './resolvers';
+export { handleBitbucketWebhook } from './scanner/webhook';
+export { scanWorker } from './scanner/worker';
+export { runBackfill } from './scanner/backfill';

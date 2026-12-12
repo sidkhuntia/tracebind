@@ -6,9 +6,30 @@ modules:
         function: resolver
       render: native
       title: Tracebind
+  webtrigger:
+    - key: bitbucket-push
+      function: webhook-fn
+      urlFormat: v2
+      response:
+        type: dynamic
+  consumer:
+    - key: scan-consumer
+      queue: scan-queue
+      function: scan-worker-fn
+  scheduledTrigger:
+    - key: daily-backfill
+      function: backfill-fn
+      interval: day
   function:
     - key: resolver
       handler: index.resolver
+    - key: webhook-fn
+      handler: index.handleBitbucketWebhook
+    - key: scan-worker-fn
+      handler: index.scanWorker
+      timeoutSeconds: 900
+    - key: backfill-fn
+      handler: index.runBackfill
 resources:
   - key: project-page
     path: src/frontend/project-page
@@ -18,6 +39,10 @@ permissions:
   scopes:
     - storage:app
     - read:jira-work
+  external:
+    fetch:
+      backend:
+        - address: api.bitbucket.org
 app:
   runtime:
     name: nodejs24.x
