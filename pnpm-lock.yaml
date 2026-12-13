@@ -39,6 +39,12 @@ importers:
       '@types/react':
         specifier: ^18.3.32
         version: 18.3.32
+      '@types/react-test-renderer':
+        specifier: 18.3.1
+        version: 18.3.1
+      react-test-renderer:
+        specifier: 18.3.1
+        version: 18.3.1(react@18.3.1)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -1033,6 +1039,9 @@ packages:
     resolution: {integrity: sha512-HHM3nxyUZ3zAylX8ZEyrDNd2XZOnQ0D5XfunJF5FLQnZbHHYq4UWvW1QfelQNXv1ICNkwYhfxjwfnqivYB6bFg==}
     peerDependencies:
       '@types/react': '*'
+
+  '@types/react-test-renderer@18.3.1':
+    resolution: {integrity: sha512-vAhnk0tG2eGa37lkU9+s5SoroCsRI08xnsWFiAXOuPH2jqzMbcXvKExXViPi1P5fIklDeCvXqyrdmipFaSkZrA==}
 
   '@types/react@18.3.32':
     resolution: {integrity: sha512-hKTeN+STHjfr2eS1uLImPsGpmIQD5SD8DUTQ+14zSne5CTwRpYh25ggOKG/pFIs2r0JmNYrSv4ZqIL07ipSvOA==}
@@ -3796,6 +3805,10 @@ snapshots:
   '@types/prop-types@15.7.15': {}
 
   '@types/react-reconciler@0.28.9(@types/react@18.3.32)':
+    dependencies:
+      '@types/react': 18.3.32
+
+  '@types/react-test-renderer@18.3.1':
     dependencies:
       '@types/react': 18.3.32
 

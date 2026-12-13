@@ -11,7 +11,7 @@ import {
 import type { CommitRow } from '../../shared/types';
 import type { CommitTab } from '../../resolvers/types';
 import { formatDate, formatSuggestion } from './format';
-import { useSuggestions } from './useSuggestions';
+import { type SuggestState, useSuggestions } from './useSuggestions';
 
 const ROWS_PER_PAGE = 20;
 const EMPTY_VIEW: Record<CommitTab, string> = {
@@ -46,21 +46,24 @@ function statusCell(row: CommitRow) {
   return <Lozenge appearance="default">No key</Lozenge>;
 }
 
-const SuggestedCell = ({ row }: { row: CommitRow }) => {
-  const { state, suggest } = useSuggestions(row);
+// A plain render function, not a component with hooks: DynamicTable calls cell components as
+// functions, so cells must stay hook-free (see useSuggestions for the full story).
+function suggestedCell(state: SuggestState, onSuggest: () => void) {
   if (state.suggestion) return <Text>{formatSuggestion(state.suggestion, state.source)}</Text>;
   if (state.empty) return <Text>No match found</Text>;
   return (
     <Stack space="space.050">
-      <Button spacing="compact" isDisabled={state.busy} onClick={suggest}>
+      <Button spacing="compact" isDisabled={state.busy} onClick={onSuggest}>
         {state.busy ? 'Finding…' : 'Suggest'}
       </Button>
       {state.error ? <Text>{state.error}</Text> : null}
     </Stack>
   );
-};
+}
 
 export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, onCreate }: Props) => {
+  const suggestions = useSuggestions();
+
   const actions = (row: CommitRow) => {
     const disabled = busyId === row.id;
     if (tab === 'ignored') {
@@ -111,7 +114,7 @@ export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, on
       ) : <Text>Unknown</Text>];
     }
     if (tab === 'ignored') return [...base, statusCell(row), actions(row)];
-    return [...base, statusCell(row), <SuggestedCell row={row} />, actions(row)];
+    return [...base, statusCell(row), suggestedCell(suggestions.stateFor(row), () => void suggestions.suggest(row)), actions(row)];
   };
 
   const tableRows = rows.map((row) => ({

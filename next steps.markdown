@@ -1,13 +1,12 @@
 # Next steps
 
-## Blank page after linking a Jira ticket
+## Blank page after linking a Jira ticket (fixed locally, not deployed)
 
-- The user confirmed that the page still goes blank after linking a ticket, even after manually reloading the page and testing development deployment 2.5.0. A manual browser refresh restores the table.
-- The 2.5.0 changes keep existing rows visible while a list refresh is in progress, add a retry button, and label AI and keyword suggestions. These changes did not resolve the reported issue.
-- Reproduce the problem in the installed Jira project page, capturing the browser console, Forge UI Kit rendering errors, and network activity immediately after linking. Determine whether the entire Forge app, the active tab, or only the table disappears.
-- Inspect the link modal completion path, the list and overview reloads, and the UI Kit Tabs and DynamicTable updates. Confirm the cause before making another change.
-- Verify the fix in Jira by linking a ticket and checking that the table remains visible without a manual browser refresh. Also check ignore, restore, create ticket, and suggestion flows.
+- Cause: UI Kit's `DynamicTable` calls cell components as plain functions (`content.type(content.props)` in `@forge/react/out/components/dynamic-table.js`). The "Suggested issue" cell used `useState`, so its hooks became hooks of the table. Any change in row count (link, create ticket, ignore, Load more) made React throw "Rendered fewer hooks than expected" and unmount the whole app.
+- Fix: suggestion state now lives in one map inside `CommitTable` (`useSuggestions`), and the cell is a hook-free render function. `test/frontend/commit-table.test.ts` renders the real table, removes and adds rows, and fails on the old code with the same error.
+- Still to do: deploy to development, then in Jira link a ticket and check the table stays visible without a browser refresh. Also check ignore, restore, create ticket, Load more and Suggest.
+- Rule for later UI work: never put a component that uses hooks inside a `DynamicTable` cell, head or row.
 
 ## GitHub
 
-- The repository remote is `sidkhuntia/tracebind` on GitHub and was confirmed private. The changes for development deployment 2.5.0 and this note were uncommitted at the time this note was written; they are not included in the last pushed commit.
+- The repository remote is `sidkhuntia/tracebind` on GitHub (private). Deployment 2.5.0's changes are pushed in `ac80863`.
