@@ -3,30 +3,30 @@ import {
   Button,
   ButtonGroup,
   DynamicTable,
+  Inline,
   Link,
   Lozenge,
   Stack,
   Text,
 } from '@forge/react';
 import type { CommitRow } from '../../shared/types';
+import { WAIVE_REASON_LABELS } from '../../shared/types';
 import type { CommitTab } from '../../resolvers/types';
-import { formatDate, formatSuggestion } from './format';
+import { QUICK_LINK_CONFIDENCE, confidenceAppearance, formatDate, sourceLabel } from './format';
 import { type SuggestState, useSuggestions } from './useSuggestions';
 
 const ROWS_PER_PAGE = 20;
-const EMPTY_VIEW: Record<CommitTab, string> = {
-  untracked: 'Nothing to fix. Every scanned commit has a Jira issue, or none have been scanned yet. Connect a repo in Settings.',
-  ignored: 'No ignored commits.',
-  resolved: 'No commits have been linked or turned into tickets yet.',
-};
 
 interface Props {
   tab: CommitTab;
   rows: CommitRow[];
   busyId?: string;
-  onIgnore: (row: CommitRow) => void;
+  onWaive: (row: CommitRow) => void;
   onRestore: (row: CommitRow) => void;
+  /** Opens the dialog to pick another issue. */
   onLink: (row: CommitRow) => void;
+  /** Links straight to the suggested issue, no dialog. */
+  onLinkTo: (row: CommitRow, issueKey: string) => void;
   onCreate: (row: CommitRow) => void;
 }
 
@@ -34,23 +34,52 @@ const header = (labels: string[]) => ({
   cells: labels.map((label) => ({ key: label, content: label })),
 });
 
-function statusCell(row: CommitRow) {
-  if (row.status === 'mistyped') {
+// Every function below that ends up in a table cell is a plain render function with no hooks:
+// DynamicTable calls cell components as functions, so a hook here would become a hook of the table
+// (see useSuggestions for the full story). State lives in CommitTable and in CommitTab.
+
+export function statusCell(row: CommitRow) {
+  const lozenge =
+    row.status === 'mistyped' ? (
+      <Lozenge appearance="moved">{`Mistyped: ${row.badKeys[0] ?? 'key'}`}</Lozenge>
+    ) : (
+      <Lozenge appearance="default">No key</Lozenge>
+    );
+  const why = row.flagReason ?? (row.keyHint ? `Did you mean ${row.keyHint}?` : undefined);
+  return (
+    <Stack space="space.050">
+      {lozenge}
+      {why ? <Text size="small">{why}</Text> : null}
+    </Stack>
+  );
+}
+
+export function authorCell(row: CommitRow) {
+  if (!row.agent) return <Text>{row.authorName}</Text>;
+  return (
+    <Stack space="space.050">
+      <Text>{row.authorName}</Text>
+      <Lozenge appearance="discovery">{row.agent}</Lozenge>
+    </Stack>
+  );
+}
+
+export function suggestedCell(row: CommitRow, state: SuggestState, onSuggest: () => void) {
+  const top = state.suggestion;
+  if (top) {
+    const source = sourceLabel(state.source);
     return (
       <Stack space="space.050">
-        <Lozenge appearance="moved">{`Mistyped: ${row.badKeys[0] ?? 'key'}`}</Lozenge>
-        {row.keyHint ? <Text>{`Did you mean ${row.keyHint}?`}</Text> : null}
+        <Inline space="space.100" alignBlock="center">
+          <Link href={`/browse/${top.issueKey}`} openNewTab>{top.issueKey}</Link>
+          <Lozenge appearance={confidenceAppearance(top.confidence)}>{`${Math.round(top.confidence)}%`}</Lozenge>
+        </Inline>
+        <Text>{top.summary}</Text>
+        <Text size="small">{[source, top.reason].filter(Boolean).join(' · ')}</Text>
       </Stack>
     );
   }
-  return <Lozenge appearance="default">No key</Lozenge>;
-}
-
-// A plain render function, not a component with hooks: DynamicTable calls cell components as
-// functions, so cells must stay hook-free (see useSuggestions for the full story).
-function suggestedCell(state: SuggestState, onSuggest: () => void) {
-  if (state.suggestion) return <Text>{formatSuggestion(state.suggestion, state.source)}</Text>;
-  if (state.empty) return <Text>No match found</Text>;
+  if (state.empty || (row.suggestionCount === 0 && !state.busy)) return <Text>No match found</Text>;
   return (
     <Stack space="space.050">
       <Button spacing="compact" isDisabled={state.busy} onClick={onSuggest}>
@@ -61,45 +90,57 @@ function suggestedCell(state: SuggestState, onSuggest: () => void) {
   );
 }
 
-export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, onCreate }: Props) => {
+export function waivedCell(row: CommitRow) {
+  if (!row.waiveReason) return <Text>No reason recorded</Text>;
+  return (
+    <Stack space="space.050">
+      <Lozenge appearance="default">{WAIVE_REASON_LABELS[row.waiveReason] ?? row.waiveReason}</Lozenge>
+      {row.waiveNote ? <Text size="small">{row.waiveNote}</Text> : null}
+    </Stack>
+  );
+}
+
+const LABELS: Record<CommitTab, string[]> = {
+  untracked: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Status', 'Suggested issue', 'Actions'],
+  ignored: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Waived as', 'Actions'],
+  resolved: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Issue'],
+};
+
+export const CommitTable = ({ tab, rows, busyId, onWaive, onRestore, onLink, onLinkTo, onCreate }: Props) => {
   const suggestions = useSuggestions();
 
-  const actions = (row: CommitRow) => {
+  const untrackedActions = (row: CommitRow) => {
     const disabled = busyId === row.id;
-    if (tab === 'ignored') {
-      return (
-        <Button spacing="compact" isDisabled={disabled} onClick={() => onRestore(row)}>
-          Restore
-        </Button>
-      );
-    }
+    const top = suggestions.stateFor(row).suggestion;
+    const quick = top && top.confidence >= QUICK_LINK_CONFIDENCE ? top : undefined;
     return (
-      <ButtonGroup label="Commit actions">
-        <Button spacing="compact" isDisabled={disabled} onClick={() => onLink(row)}>
-          Link
-        </Button>
-        <Button spacing="compact" isDisabled={disabled} onClick={() => onCreate(row)}>
-          Create ticket
-        </Button>
-        <Button spacing="compact" isDisabled={disabled} onClick={() => onIgnore(row)}>
-          Ignore
-        </Button>
-      </ButtonGroup>
+      <Stack space="space.050">
+        {quick ? (
+          <Button appearance="primary" spacing="compact" isDisabled={disabled} onClick={() => onLinkTo(row, quick.issueKey)}>
+            {disabled ? 'Linking…' : `Link to ${quick.issueKey}`}
+          </Button>
+        ) : null}
+        <ButtonGroup label="Commit actions">
+          <Button spacing="compact" isDisabled={disabled} onClick={() => onLink(row)}>
+            {quick ? 'Other issue…' : 'Link'}
+          </Button>
+          <Button spacing="compact" isDisabled={disabled} onClick={() => onCreate(row)}>
+            Create ticket
+          </Button>
+          <Button spacing="compact" isDisabled={disabled} onClick={() => onWaive(row)}>
+            Waive
+          </Button>
+        </ButtonGroup>
+      </Stack>
     );
   };
-
-  const labels = {
-    untracked: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Status', 'Suggested issue', 'Actions'],
-    ignored: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Status', 'Actions'],
-    resolved: ['Commit', 'Message', 'Repo', 'Author', 'Date', 'Issue'],
-  }[tab];
 
   const cellsFor = (row: CommitRow) => {
     const base = [
       <Link href={row.url} openNewTab>{row.shortHash}</Link>,
       <Text>{row.firstLine}</Text>,
       <Text>{row.repo}</Text>,
-      <Text>{row.authorName}</Text>,
+      authorCell(row),
       <Text>{formatDate(row.date)}</Text>,
     ];
     if (tab === 'resolved') {
@@ -113,8 +154,19 @@ export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, on
         </Stack>
       ) : <Text>Unknown</Text>];
     }
-    if (tab === 'ignored') return [...base, statusCell(row), actions(row)];
-    return [...base, statusCell(row), suggestedCell(suggestions.stateFor(row), () => void suggestions.suggest(row)), actions(row)];
+    if (tab === 'ignored') {
+      return [...base, waivedCell(row), (
+        <Button spacing="compact" isDisabled={busyId === row.id} onClick={() => onRestore(row)}>
+          Restore
+        </Button>
+      )];
+    }
+    return [
+      ...base,
+      statusCell(row),
+      suggestedCell(row, suggestions.stateFor(row), () => void suggestions.suggest(row)),
+      untrackedActions(row),
+    ];
   };
 
   const tableRows = rows.map((row) => ({
@@ -122,9 +174,5 @@ export const CommitTable = ({ tab, rows, busyId, onIgnore, onRestore, onLink, on
     cells: cellsFor(row).map((content, index) => ({ key: `${row.id}-${index}`, content })),
   }));
 
-  return (
-    <>
-      <DynamicTable head={header(labels)} rows={tableRows} rowsPerPage={ROWS_PER_PAGE} emptyView={<Text>{EMPTY_VIEW[tab]}</Text>} />
-    </>
-  );
+  return <DynamicTable head={header(LABELS[tab])} rows={tableRows} rowsPerPage={ROWS_PER_PAGE} emptyView={<Text>No commits to show.</Text>} />;
 };

@@ -14,13 +14,17 @@ interface Props {
   repos: RepoStatus[];
   isAdmin: boolean;
   onChanged: () => Promise<void> | void;
+  /** Called after a scan is queued, so the page can start watching its progress. */
+  onScanQueued?: () => void;
 }
 
-const ConnectForm = ({ onChanged }: { onChanged: Props['onChanged'] }) => {
+export const ConnectForm = ({ onChanged, onQueued }: { onChanged: Props['onChanged']; onQueued?: () => void }) => {
   const [value, setValue] = useState('');
   const [formError, setFormError] = useState<string | undefined>();
-  const connect = useAction('connectRepo', async () => {
+  // Connecting also queues the first scan, so start watching its progress.
+  const connect = useAction<{ queued?: number }>('connectRepo', async (result) => {
     setValue('');
+    if (result?.queued) onQueued?.();
     await onChanged();
   });
 
@@ -48,10 +52,11 @@ const ConnectForm = ({ onChanged }: { onChanged: Props['onChanged'] }) => {
   );
 };
 
-const ScanButton = ({ disabled, onChanged }: { disabled: boolean; onChanged: Props['onChanged'] }) => {
+export const ScanButton = ({ disabled, onChanged, onQueued }: { disabled: boolean; onChanged: Props['onChanged']; onQueued?: () => void }) => {
   const [result, setResult] = useState<string | undefined>();
   const scan = useAction<{ queued: number }>('scanNow', async ({ queued }) => {
-    setResult(queued === 1 ? 'Queued 1 repository for scanning. Refresh in a minute.' : `Queued ${queued} repositories for scanning. Refresh in a minute.`);
+    setResult(queued === 1 ? 'Queued 1 repository for scanning. Progress shows at the top of the page.' : `Queued ${queued} repositories for scanning. Progress shows at the top of the page.`);
+    onQueued?.();
     await onChanged();
   });
   return (
@@ -65,7 +70,7 @@ const ScanButton = ({ disabled, onChanged }: { disabled: boolean; onChanged: Pro
   );
 };
 
-export const RepoSection = ({ repos, isAdmin, onChanged }: Props) => {
+export const RepoSection = ({ repos, isAdmin, onChanged, onScanQueued }: Props) => {
   const disconnect = useAction('disconnectRepo', onChanged);
   const rows = repos.map((repo) => {
     const name = `${repo.workspace}/${repo.slug}`;
@@ -96,8 +101,8 @@ export const RepoSection = ({ repos, isAdmin, onChanged }: Props) => {
       {disconnect.error ? <ErrorBanner message={disconnect.error} title="Could not disconnect the repo" /> : null}
       {isAdmin ? (
         <>
-          <ConnectForm onChanged={onChanged} />
-          <ScanButton disabled={repos.length === 0} onChanged={onChanged} />
+          <ConnectForm onChanged={onChanged} onQueued={onScanQueued} />
+          <ScanButton disabled={repos.length === 0} onChanged={onChanged} onQueued={onScanQueued} />
         </>
       ) : null}
     </Stack>

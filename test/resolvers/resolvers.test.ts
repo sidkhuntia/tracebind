@@ -195,9 +195,16 @@ describe('connectRepo', () => {
     expect(getMainBranch).not.toHaveBeenCalled();
   });
 
-  it('connects a reachable repo', async () => {
-    expect(await safe(connectRepo)(req(repo))).toEqual({ ok: true, data: {} });
+  it('connects a reachable repo and queues its first scan', async () => {
+    expect(await safe(connectRepo)(req(repo))).toEqual({ ok: true, data: { queued: 1 } });
     expect((await listConnectedRepos('SHOP')).map((c) => c.repo)).toEqual([repo]);
+    expect(backfillRepos).toHaveBeenCalledWith([repo]);
+  });
+
+  it('keeps the connection when the first scan cannot be queued', async () => {
+    vi.mocked(backfillRepos).mockRejectedValue(new Error('queue down'));
+    expect(await safe(connectRepo)(req(repo))).toEqual({ ok: true, data: { queued: 0 } });
+    expect(await listConnectedRepos('SHOP')).toHaveLength(1);
   });
 
   it('explains when Bitbucket cannot read the repo and stores nothing', async () => {

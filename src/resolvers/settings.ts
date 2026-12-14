@@ -28,13 +28,18 @@ async function assertReachable(fullName: string, repo: { workspace: string; slug
   }
 }
 
-export async function connectRepo(req: ResolverRequest): Promise<Record<string, never>> {
+export async function connectRepo(req: ResolverRequest): Promise<{ queued: number }> {
   const projectKey = projectKeyFrom(req);
   await requireAdmin(projectKey);
   const repo = parseRepoInput(req.payload);
   await assertReachable(`${repo.workspace}/${repo.slug}`, repo);
   await saveConnection(repo, projectKey, accountIdFrom(req));
-  return {};
+  // Start the first scan right away. The connection is saved either way; Scan now can retry.
+  try {
+    return { queued: await backfillRepos([repo]) };
+  } catch {
+    return { queued: 0 };
+  }
 }
 
 export async function disconnectRepo(req: ResolverRequest): Promise<Record<string, never>> {
