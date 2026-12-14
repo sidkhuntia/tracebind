@@ -7,7 +7,8 @@
     "test": "vitest run",
     "lint": "forge lint",
     "seed:jira": "tsx scripts/seed-jira.ts",
-    "seed:repo": "tsx scripts/seed-repo.ts"
+    "seed:repo": "tsx scripts/seed-repo.ts",
+    "seed:agents": "tsx scripts/seed-agents.ts"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",

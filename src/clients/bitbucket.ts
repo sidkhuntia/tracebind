@@ -77,11 +77,14 @@ const repoPath = (repo: RepoRef) => `/repositories/${encodeURIComponent(repo.wor
 
 function toCommit(dto: BbCommitDto): BbCommit {
   const raw = dto.author?.raw ?? '';
+  const email = /<([^>]*)>\s*$/.exec(raw)?.[1]?.trim();
   return {
     hash: dto.hash,
     message: dto.message ?? '',
     date: dto.date,
     authorName: dto.author?.user?.display_name ?? (raw.replace(/\s*<[^>]*>\s*$/, '') || 'Unknown'),
+    // Used only to detect agent and bot authors during the scan; never stored.
+    ...(email ? { authorEmail: email } : {}),
     parents: (dto.parents ?? []).map((parent) => parent.hash),
     url: dto.links?.html?.href ?? '',
   };

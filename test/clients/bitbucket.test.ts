@@ -25,7 +25,7 @@ describe('listCommits', () => {
       .mockResolvedValueOnce(jsonResponse({ values: [dto(3)] }));
     const commits = await listCommits(repo, { include: 'main', exclude: 'abc' });
     expect(commits.map((c) => c.hash)).toEqual(['hash1', 'hash2', 'hash3']);
-    expect(commits[0]).toMatchObject({ authorName: 'Ada Lovelace', parents: ['p'], url: 'https://bb/1' });
+    expect(commits[0]).toMatchObject({ authorName: 'Ada Lovelace', authorEmail: 'ada@example.com', parents: ['p'], url: 'https://bb/1' });
     const [firstUrl, init] = fetchMock.mock.calls[0];
     expect(firstUrl).toBe('https://api.bitbucket.org/2.0/repositories/ws/shop-api/commits?include=main&pagelen=100&exclude=abc');
     expect(init.headers.Authorization).toBe('Bearer test-token');
