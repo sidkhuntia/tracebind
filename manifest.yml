@@ -14,9 +14,20 @@ modules:
       conversationStarters:
         - Which commits in this project have no Jira issue?
         - Suggest an issue for commit 3f2a9c1
+        - Link commit 3f2a9c1 to SHOP-12
       actions:
         - suggest-issue
         - list-untracked-commits
+        - suggest-issue-for-change
+        - link-commit
+  rovo:mcp:
+    - key: tracebind-mcp
+      name: Tracebind
+      tools:
+        - list-untracked-commits
+        - suggest-issue
+        - suggest-issue-for-change
+        - link-commit
   action:
     - key: suggest-issue
       name: suggest_issue
@@ -45,6 +56,58 @@ modules:
           type: string
           required: false
           description: Jira project. Defaults to the current project.
+    - key: suggest-issue-for-change
+      name: suggest_issue_for_change
+      function: suggest-change-fn
+      actionVerb: GET
+      description: Call this BEFORE committing when the planned commit message has no Jira issue key. Suggests the open Jira issues the change belongs to, and a ready-made commit message when one is a confident match.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project to search. Defaults to the current project.
+        message:
+          title: Planned commit message
+          type: string
+          required: true
+          description: The planned commit message, or a short description of the change.
+        files:
+          title: Changed files
+          type: string
+          required: false
+          description: Changed file paths separated by newlines or commas. At most 50 are used.
+        diff:
+          title: Diff excerpt
+          type: string
+          required: false
+          description: Unified diff excerpt. Only the first 4096 bytes are used. Do not include secrets.
+        branch:
+          title: Branch name
+          type: string
+          required: false
+          description: Current git branch name.
+    - key: link-commit
+      name: link_commit
+      function: link-commit-fn
+      actionVerb: UPDATE
+      description: Links an untracked commit to a Jira issue the user named. Only call it after the user explicitly gave or chose the issue key.
+      inputs:
+        commitHash:
+          title: Commit hash
+          type: string
+          required: true
+          description: Full or short (7+ characters) Bitbucket commit hash.
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The issue to link the commit to, for example SHOP-12. Must come from the user.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project of the commit. Defaults to the current project.
   llm:
     - key: tracebind-llm
       model:
@@ -69,6 +132,10 @@ modules:
   function:
     - key: suggest-issue-fn
       handler: index.suggestIssueAction
+    - key: suggest-change-fn
+      handler: index.suggestIssueForChangeAction
+    - key: link-commit-fn
+      handler: index.linkCommitAction
     - key: list-untracked-fn
       handler: index.listUntrackedAction
     - key: resolver
@@ -103,6 +170,10 @@ permissions:
       backend:
         - address: api.bitbucket.org
 app:
+  rovo:
+    tag: tbind
+    description: Trace every commit, human or AI-written, back to its Jira issue
+    keywords: [commits, traceability, jira]
   runtime:
     name: nodejs24.x
     memoryMB: 256

@@ -4,6 +4,8 @@ vi.mock('../../src/clients/jira', () => ({ canBrowseProject: vi.fn() }));
 import { canBrowseProject } from '../../src/clients/jira';
 vi.mock('../../src/storage/commits', () => ({ findByHashPrefix: vi.fn(), listByProject: vi.fn() }));
 vi.mock('../../src/ranking/suggest', () => ({ suggestForCommit: vi.fn() }));
+vi.mock('../../src/ranking/suggest-change', () => ({ suggestForChange: vi.fn() }));
+vi.mock('../../src/linking/remote-link', () => ({ linkCommitToIssue: vi.fn(), normalizeIssueKey: vi.fn() }));
 
 import { suggestForCommit } from '../../src/ranking/suggest';
 import { listUntrackedAction, suggestIssueAction } from '../../src/rovo/actions';
