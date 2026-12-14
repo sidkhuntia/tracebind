@@ -5,7 +5,7 @@ import { getProjectForRepo, getScanState, setScanState } from '../storage/settin
 import { TracebindError } from '../shared/errors';
 import { log } from '../shared/log';
 import type { BbCommit, CommitRecord, ScanJob } from '../shared/types';
-import { autoSuggestNewest } from './auto-suggest';
+import { autoSuggestBacklog } from './auto-suggest';
 import { detectAgent } from './detect-agent';
 import { classifyCommit, collectLookupKeys, type Classification, type ClassifyInput } from './classify';
 
@@ -128,10 +128,11 @@ export async function scanRange(job: ScanJob): Promise<ScanSummary> {
 
   await recordSuccess(job, commits[0].hash, summary.scanned);
   log('scan_done', { ...summary });
-  // Pre-match the newest untracked commits so reviewers open the page to ready answers.
-  // This never throws: a failed suggestion must not fail (or retry) a scan that already saved its data.
+  // Pre-match untracked commits (this scan's and any older ones without suggestions) so reviewers
+  // open the page to ready answers. This never throws: a failed suggestion must not fail (or retry)
+  // a scan that already saved its data.
   try {
-    await autoSuggestNewest(saved);
+    await autoSuggestBacklog(projectKey, saved);
   } catch {
     log('auto_suggest_failed', { code: 'unexpected' });
   }

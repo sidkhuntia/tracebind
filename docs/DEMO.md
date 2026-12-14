@@ -31,7 +31,7 @@ For the opening shot, let Claude Code make one more real change in `demo-repo/` 
 
 ## Before recording
 
-Use a dedicated demo site. Connect the seeded repository, run **Scan now** and refresh after it finishes. Wait for auto-suggest. Auto-suggest covers the newest 20 open commits, so push the demo commits last, and check that the rows you will use have a suggestion. At least three rows should be ready to link (confidence of 85 or more) for the bulk step. Save the report space and confirm Rovo is available. Enable the four tools under **Connected apps**, add the server in Claude Code, and run `/mcp` once so you are signed in. Copy `skills/tracebind/` into the demo repository's `.claude/skills/`. Use the actual Jira keys from the seed map. Have Bitbucket, Jira, Confluence and a terminal open.
+Use a dedicated demo site. Connect the seeded repository, run **Scan now** and refresh after it finishes. Wait for auto-suggest. Auto-suggest covers up to 50 open commits per scan, including older ones, so check that the rows you will use have a suggestion. At least three rows should be ready to link (confidence of 85 or more) for the bulk step. Save the report space and confirm Rovo is available. Enable the four tools under **Connected apps**, add the server in Claude Code, and run `/mcp` once so you are signed in. Copy `skills/tracebind/` into the demo repository's `.claude/skills/`. Use the actual Jira keys from the seed map. Have Bitbucket, Jira, Confluence and a terminal open.
 
 ## Video script (3:30–4:00)
 

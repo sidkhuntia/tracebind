@@ -3,7 +3,7 @@ import type { BbCommit, ScanJob } from '../../src/shared/types';
 
 vi.mock('../../src/clients/bitbucket', () => ({ listCommits: vi.fn(), getDiffstat: vi.fn(), getMainBranch: vi.fn() }));
 vi.mock('../../src/clients/jira', () => ({ listProjectKeys: vi.fn(), bulkFetchIssues: vi.fn() }));
-vi.mock('../../src/scanner/auto-suggest', () => ({ autoSuggestNewest: vi.fn() }));
+vi.mock('../../src/scanner/auto-suggest', () => ({ autoSuggestBacklog: vi.fn() }));
 vi.mock('../../src/storage/commits', () => ({ saveCommit: vi.fn(), commitId: vi.fn() }));
 vi.mock('../../src/storage/settings', () => ({
   getProjectForRepo: vi.fn(),
@@ -16,7 +16,7 @@ import { getDiffstat, listCommits } from '../../src/clients/bitbucket';
 import { bulkFetchIssues, listProjectKeys } from '../../src/clients/jira';
 import { saveCommit } from '../../src/storage/commits';
 import { getProjectForRepo, getScanState, setScanState } from '../../src/storage/settings';
-import { autoSuggestNewest } from '../../src/scanner/auto-suggest';
+import { autoSuggestBacklog } from '../../src/scanner/auto-suggest';
 import { scanRange } from '../../src/scanner/scan-range';
 import { TracebindError } from '../../src/shared/errors';
 
@@ -132,11 +132,12 @@ describe('scanRange', () => {
 
   it('hands the saved records to auto-suggest after saving, and survives it failing', async () => {
     await scanRange(job);
-    const handed = vi.mocked(autoSuggestNewest).mock.calls[0][0];
+    const [handedProject, handed] = vi.mocked(autoSuggestBacklog).mock.calls[0];
+    expect(handedProject).toBe('SHOP');
     expect(handed.map((r) => r.hash).sort()).toEqual(['aaaaaaa1111', 'bbbbbbb2222', 'ccccccc3333']);
-    expect(vi.mocked(autoSuggestNewest).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(setScanState).mock.invocationCallOrder[0]);
+    expect(vi.mocked(autoSuggestBacklog).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(setScanState).mock.invocationCallOrder[0]);
 
-    vi.mocked(autoSuggestNewest).mockRejectedValue(new Error('llm down'));
+    vi.mocked(autoSuggestBacklog).mockRejectedValue(new Error('llm down'));
     await expect(scanRange(job)).resolves.toMatchObject({ scanned: 4 });
   });
 

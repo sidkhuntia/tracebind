@@ -9,7 +9,7 @@ Use a Jira Cloud site where you are a site admin and can create or administer a 
    - **Handle expired session redirects in auth middleware**, with the label `auth`.
    - **Add rate limiting to checkout**, with the label `checkout`.
 3. Open **Tracebind** in the Jira project. The setup steps appear. Enter `tracebind-demo/shop-api` and select **Connect repo**. The first scan starts on its own, and a progress bar shows until it finishes. The submission uses a read-only connection to the sample repository. The manual scan requires only the Jira installation and project configuration.
-4. Wait for the scan to finish and refresh the project page. After a scan, Tracebind matches the newest 20 open commits, so rows arrive with a suggested issue. Find the commit **handle expired session in auth middleware redirect** (`297c31c`).
+4. Wait for the scan to finish and refresh the project page. After a scan, Tracebind matches up to 50 open commits, so rows arrive with a suggested issue. Find the commit **handle expired session in auth middleware redirect** (`297c31c`).
 
 ## Review a commit
 

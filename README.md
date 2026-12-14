@@ -12,7 +12,7 @@ Daily backfill or Scan now ────────────────┴�
                                                           ↓
                                Bitbucket changes + Jira key checks + agent detection
                                                           ↓
-                                       auto-suggest for the newest 20 open commits
+                                       auto-suggest for up to 50 open commits
                                                           ↓
                                                      Forge KVS
                               ┌───────────────────────────┼─────────────────────────┐
@@ -23,7 +23,7 @@ Daily backfill or Scan now ────────────────┴�
 
 For a push, the worker fetches the commit range from Bitbucket. A backfill follows the default branch, starting with the last 90 days and then scanning beyond the saved cursor. Each commit is checked for Jira keys, and for a Co-Authored-By trailer or "Generated with" line from an AI coding agent or for a bot author. The page shows an agent label when it finds one.
 
-After each scan, Tracebind ranks issues for the newest 20 open commits, three at a time, so rows arrive pre-matched. Ranking has two steps:
+After each scan, Tracebind ranks issues for up to 50 open commits that have no suggestion yet, newest first and three at a time, so rows arrive pre-matched. Older commits are included, so repeated scans fill the whole backlog. Ranking has two steps:
 
 1. A heuristic shortlist scores open issues on message words, path words against labels and components, recency and a mistyped-key hint. It also uses a sibling signal. Issues whose already-linked commits touched the same files, or the same directories, rank higher, and the reason says so.
 2. Forge LLM sees the commit text, paths, a diff excerpt of up to 4 KiB and the shortlist, and picks the top three. If it fails, **Keyword match** identifies the fallback.
@@ -128,7 +128,7 @@ The backend calls `api.bitbucket.org`. Forge LLM receives commit text, changed p
 
 - Rovo `rovo:mcp` and external MCP clients are Preview features in Forge, and may change. A site admin must enable the tools before a client can call them.
 - A scan fetches up to 500 commits by default. Large histories and bursts can leave gaps. Daily scans cover the default branch, so configure push events for feature branches.
-- Auto-suggest runs on the newest 20 open commits per scan, to stay within the Forge LLM rate limit. Older rows get a suggestion when a reviewer chooses **Suggest**.
+- Auto-suggest covers up to 50 open commits per scan, to stay within the Forge LLM rate limit. Anything beyond that is picked up by the next scan, or right away when a reviewer chooses **Suggest**. A mistyped key with a verified hint (for example `shop-3`) gets a one-click **Link to SHOP-3** without the model.
 - Bulk link handles at most 25 commits per request. **Review matches** lists up to 50 ready matches.
 - Counts and accuracy on the overview read at most 500 relevant records, and show that they are lower bounds when they stop early.
 - `suggest_issue_for_change` reads the first 4096 bytes of the diff and up to 50 paths. It uses the heuristic and the model, but not the sibling signal, because the change isn't committed yet. Nothing is stored.

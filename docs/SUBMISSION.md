@@ -31,7 +31,7 @@ A Rovo agent and an MCP server expose the same logic. In Rovo Chat, a user can a
 
 ## How we built it
 
-A signed Bitbucket webhook feeds a Forge queue. A worker reads commit ranges, checks Jira keys, detects agent authorship from Co-Authored-By trailers, "Generated with" lines and bot authors, and stores results in Forge KVS. A daily default-branch scan catches missed pushes. After a scan, auto-suggest ranks the newest 20 open commits, three at a time.
+A signed Bitbucket webhook feeds a Forge queue. A worker reads commit ranges, checks Jira keys, detects agent authorship from Co-Authored-By trailers, "Generated with" lines and bot authors, and stores results in Forge KVS. A daily default-branch scan catches missed pushes. After a scan, auto-suggest ranks up to 50 open commits that have no suggestion yet, three at a time, so the backlog fills in as well as new commits.
 
 Ranking has two steps. A heuristic shortlists open issues from message words, path words against labels and components, recency, a mistyped-key hint and the sibling signal. Forge LLM then compares the shortlist with the commit message, paths and up to 4 KiB of diff, and picks three. If the model fails, the reviewer sees clearly labeled keyword matches.
 

@@ -97,6 +97,15 @@ describe('CommitTable', () => {
       expect(button(renderer, 'Other issue…')).toBeUndefined();
     });
 
+    it('links a mistyped key to its hint in one click when there is no confident suggestion', () => {
+      const onLinkTo = vi.fn();
+      const r = row('aaaaaaa1', { status: 'mistyped', badKeys: ['shop-3'], keyHint: 'SHOP-3' });
+      const renderer = render(createElement(CommitTable, props([r], { onLinkTo })));
+      act(() => button(renderer, 'Link to SHOP-3')?.props.onClick());
+      expect(onLinkTo).toHaveBeenCalledWith(r, 'SHOP-3');
+      expect(button(renderer, 'Other issue…')).toBeDefined();
+    });
+
     it('offers Waive instead of Ignore', () => {
       const onWaive = vi.fn();
       const r = row('aaaaaaa1');

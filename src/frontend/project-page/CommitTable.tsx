@@ -112,12 +112,13 @@ export const CommitTable = ({ tab, rows, busyId, onWaive, onRestore, onLink, onL
   const untrackedActions = (row: CommitRow) => {
     const disabled = busyId === row.id;
     const top = suggestions.stateFor(row).suggestion;
-    const quick = top && top.confidence >= QUICK_LINK_CONFIDENCE ? top : undefined;
+    // A confident suggestion wins; otherwise a mistyped key's hint ("shop-3" → SHOP-3) is a verified issue.
+    const quick = top && top.confidence >= QUICK_LINK_CONFIDENCE ? top.issueKey : row.keyHint;
     return (
       <Stack space="space.050">
         {quick ? (
-          <Button appearance="primary" spacing="compact" isDisabled={disabled} onClick={() => onLinkTo(row, quick.issueKey)}>
-            {disabled ? 'Linking…' : `Link to ${quick.issueKey}`}
+          <Button appearance="primary" spacing="compact" isDisabled={disabled} onClick={() => onLinkTo(row, quick)}>
+            {disabled ? 'Linking…' : `Link to ${quick}`}
           </Button>
         ) : null}
         <ButtonGroup label="Commit actions">

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/ranking/suggest', () => ({ suggestForCommit: vi.fn(), loadSiblings: vi.fn() }));
+vi.mock('../../src/storage/commits', () => ({ listByProject: vi.fn() }));
 
 import { loadSiblings, suggestForCommit } from '../../src/ranking/suggest';
-import { AUTO_SUGGEST_CAP, AUTO_SUGGEST_CONCURRENCY, autoSuggestNewest, pickForAutoSuggest } from '../../src/scanner/auto-suggest';
+import { listByProject } from '../../src/storage/commits';
+import { AUTO_SUGGEST_CAP, AUTO_SUGGEST_CONCURRENCY, autoSuggestBacklog, autoSuggestNewest, pickForAutoSuggest } from '../../src/scanner/auto-suggest';
 import type { CommitRecord } from '../../src/shared/types';
 
 function rec(n: number, over: Partial<CommitRecord> = {}): CommitRecord {
@@ -24,7 +26,7 @@ beforeEach(() => {
 describe('pickForAutoSuggest', () => {
   it('keeps only open untracked records without suggestions, newest first, capped', () => {
     const records = [
-      ...Array.from({ length: 30 }, (_, i) => rec(i + 1)),
+      ...Array.from({ length: AUTO_SUGGEST_CAP + 10 }, (_, i) => rec(i + 1)),
       rec(100, { status: 'linked' }),
       rec(101, { resolution: 'ignored' }),
       rec(102, { suggestions: { items: [], source: 'llm', createdAt: 't' } }),
@@ -82,5 +84,19 @@ describe('autoSuggestNewest', () => {
     });
     await autoSuggestNewest(Array.from({ length: 10 }, (_, i) => rec(i + 1)));
     expect(peak).toBe(AUTO_SUGGEST_CONCURRENCY);
+  });
+});
+
+describe('autoSuggestBacklog', () => {
+  it('also pre-matches older stored commits that never got suggestions', async () => {
+    vi.mocked(listByProject).mockResolvedValue({ records: [rec(1), rec(2)] });
+    const counts = await autoSuggestBacklog('SHOP', [rec(3), rec(2)]);
+    expect(counts.attempted).toBe(3);
+    expect(vi.mocked(suggestForCommit).mock.calls.map(([r]) => r.hash).sort()).toEqual(['00000001', '00000002', '00000003']);
+  });
+
+  it('still handles the fresh commits when the stored backlog cannot be read', async () => {
+    vi.mocked(listByProject).mockRejectedValue(new Error('kvs down'));
+    expect((await autoSuggestBacklog('SHOP', [rec(4)])).attempted).toBe(1);
   });
 });

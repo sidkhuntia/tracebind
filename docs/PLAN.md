@@ -9,7 +9,7 @@ Shipped beyond the plan, in development version 2.7.0:
 - A `rovo:mcp` module with four tools, and `skills/tracebind/SKILL.md` for third-party coding agents. The pitch is now "every commit traces back to why it exists, whether a person or an AI coding agent wrote it".
 - Two more Rovo actions: `suggest_issue_for_change` (GET, takes a planned commit message, paths, a diff excerpt and a branch) and `link_commit` (UPDATE, written as the invoking user, with Rovo's confirmation). The "Rovo actions are GET only" rule no longer holds.
 - Agent-authored detection from Co-Authored-By trailers, "Generated with" lines and bot authors, and a why-flagged text per commit.
-- The sibling ranking signal, auto-suggest for the newest 20 open commits after each scan, and bulk link (confidence of 85 or more, at most 25 per request).
+- The sibling ranking signal, auto-suggest for up to 50 open commits after each scan (older ones included), and bulk link (confidence of 85 or more, at most 25 per request).
 - Waive with a reason and an optional note, with undo, and a "Waived with a reason" table plus a "Linked this week" line in the Confluence report.
 - An overview with counts, suggestion accuracy and scan progress.
 - A project page UX pass (one-click Link to KEY, confidence lozenge, first-run steps, filters, waive and bulk review modals), being finished now.

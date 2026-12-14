@@ -1,12 +1,32 @@
 import { loadSiblings, suggestForCommit } from '../ranking/suggest';
 import { log } from '../shared/log';
+import { listByProject } from '../storage/commits';
 import type { CommitRecord } from '../shared/types';
 
 /** At most this many commits are pre-matched per scan job (LLM budget: 100 requests/min). */
-export const AUTO_SUGGEST_CAP = 20;
+export const AUTO_SUGGEST_CAP = 50;
 export const AUTO_SUGGEST_CONCURRENCY = 3;
 
-const needsSuggestions = (r: CommitRecord): boolean => r.status !== 'linked' && r.resolution === 'open' && !r.suggestions;
+export const needsSuggestions = (r: CommitRecord): boolean => r.status !== 'linked' && r.resolution === 'open' && !r.suggestions;
+
+const keyOf = (r: CommitRecord) => `${r.repo.workspace}/${r.repo.slug}/${r.hash}`;
+
+/**
+ * Pre-matches the commits a scan just saved plus any older open commits that still have no
+ * suggestions (for example, ones stored before auto-suggest existed), newest first, capped.
+ * Each scan fills more of the backlog until every open commit has a suggestion.
+ */
+export async function autoSuggestBacklog(projectKey: string, fresh: CommitRecord[]): Promise<{ attempted: number; succeeded: number; failed: number }> {
+  let stored: CommitRecord[] = [];
+  try {
+    stored = (await listByProject(projectKey, needsSuggestions, undefined, AUTO_SUGGEST_CAP * 2)).records;
+  } catch {
+    log('auto_suggest_backlog_unavailable');
+  }
+  const byKey = new Map(stored.map((r) => [keyOf(r), r]));
+  for (const r of fresh) byKey.set(keyOf(r), r);
+  return autoSuggestNewest([...byKey.values()]);
+}
 
 /** Newest open untracked records that have no cached suggestions yet, capped. */
 export function pickForAutoSuggest(records: CommitRecord[]): CommitRecord[] {
