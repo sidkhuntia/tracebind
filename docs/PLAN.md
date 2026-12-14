@@ -1,5 +1,23 @@
 # Tracebind: build plan
 
+## Status (Dec 15)
+
+The plan below was written on Dec 12. Its core (webhook scan, ranking, project page, Rovo actions, linking, Confluence report) is built and deployed to the development site. The sections that follow are left as written, so some details (module list, resolver table, "Rovo actions are GET only") are out of date.
+
+Shipped beyond the plan, in development version 2.7.0:
+
+- A `rovo:mcp` module with four tools, and `skills/tracebind/SKILL.md` for third-party coding agents. The pitch is now "every commit traces back to why it exists, whether a person or an AI coding agent wrote it".
+- Two more Rovo actions: `suggest_issue_for_change` (GET, takes a planned commit message, paths, a diff excerpt and a branch) and `link_commit` (UPDATE, written as the invoking user, with Rovo's confirmation). The "Rovo actions are GET only" rule no longer holds.
+- Agent-authored detection from Co-Authored-By trailers, "Generated with" lines and bot authors, and a why-flagged text per commit.
+- The sibling ranking signal, auto-suggest for the newest 20 open commits after each scan, and bulk link (confidence of 85 or more, at most 25 per request).
+- Waive with a reason and an optional note, with undo, and a "Waived with a reason" table plus a "Linked this week" line in the Confluence report.
+- An overview with counts, suggestion accuracy and scan progress.
+- A project page UX pass (one-click Link to KEY, confidence lozenge, first-run steps, filters, waive and bulk review modals), being finished now.
+
+Not done: production deploy, distribution link and the demo video (see `next steps.markdown`).
+
+Teamwork Graph decision: evaluated and not shipped. Author-based context needs commit authors mapped to Atlassian accounts, and the demo repository's authors are not. The Teamwork Graph API runs only as the user and needs organization-admin approval for its scopes. The connector needs an admin-configured connection and is in early access. The submission enters Best Agents and Best app with Atlassian MCP instead.
+
 Tracebind is a Forge app for Codegeist 2026. It finds Bitbucket commits that aren't linked to a Jira issue, suggests the right issue for each one, and lets a person link the commit, create a ticket, or ignore it. Nothing changes in Jira without a person clicking a button.
 
 - Deadline: Dec 22, 2026, 12:00 PM PT. Today is Dec 12, so there are 10 days.
