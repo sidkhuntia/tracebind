@@ -1,5 +1,7 @@
 # Tracebind
 
+**Category** · Apps for Software Teams
+
 **Tagline**
 Find Bitbucket commits missing from Jira and give reviewers a direct way to connect them.
 
@@ -17,6 +19,10 @@ Rovo answers questions about untracked work and suggests issues for a given hash
 
 A signed Bitbucket webhook feeds a Forge queue. A worker reads commit ranges, checks Jira keys, and stores results in Forge KVS. A daily default-branch scan catches missed pushes. The UI Kit page and Rovo actions share a ranking function that shortlists open issues, then uses Forge LLM to compare them with the commit message, paths and a short diff excerpt.
 
+## Best Agents bonus
+
+Tracebind ships a Forge Rovo agent with two actions. Ask it which commits in a Jira project have no issue, then ask for an issue suggestion for one of those commits. The agent gives reviewers a way to investigate from Rovo Chat. Reviewers confirm links or create tickets on the Jira project page.
+
 ## Challenges and lessons
 
 A ticket can be created even when Jira rejects its remote link. Tracebind keeps the created key and lets the reviewer retry the link from Resolved. A stable remote-link ID makes repeated linking safe. If model ranking fails, the reviewer can continue with clearly labeled keyword matches.
@@ -25,8 +31,9 @@ A ticket can be created even when Jira rejects its remote link. Tracebind keeps 
 
 We want to measure suggestion quality against reviewer decisions, improve coverage for large repositories, and give administrators more control over what diff content is used for ranking.
 
-## Before submitting
+## Devpost fields to complete
 
-- Add the recorded demo URL, repository URL and verified installation link.
-- Confirm the target site has Jira, optional Confluence reporting and Rovo access. Test the steps in the demo guide on that site.
-- Check the final entry against the event requirements and remove this checklist.
+- Verified Forge installation link
+- Public YouTube demo under five minutes
+- Testing instructions from [Judge setup](JUDGES.md)
+- Best Agents bonus selection and write-up above

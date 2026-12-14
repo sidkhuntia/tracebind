@@ -78,4 +78,4 @@ The backend calls `api.bitbucket.org`. Forge LLM receives commit text, changed p
 - When a required field is unsupported, use the Jira create screen and link the resulting issue. The app caches suggestions, so changes in Jira may take time to appear.
 - Rovo lists up to 20 commits from at most 500 matching records. Rovo actions are read-only in Jira.
 
-See the [demo guide](docs/DEMO.md) and [submission draft](docs/SUBMISSION.md).
+See the [demo guide](docs/DEMO.md), [judge setup](docs/JUDGES.md), and [submission draft](docs/SUBMISSION.md).

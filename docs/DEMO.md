@@ -1,5 +1,18 @@
 # Tracebind demo
 
+## Verify the production release
+
+1. Create a Bitbucket repository access token with **Repository Read** on `tracebind-demo/shop-api`. From the app root, set it at the encrypted Forge prompt and deploy.
+
+   ```sh
+   forge variables set --encrypt -e production BITBUCKET_TOKEN
+   forge deploy --non-interactive -e production
+   ```
+
+2. In the [Atlassian developer console](https://developer.atlassian.com/console/myapps), open **Tracebind → Distribution → Distribution controls → Edit**. Choose **Sharing**, fill in the app details, save, and copy the Jira installation link. Confluence reporting uses an optional connection on the same site. [Forge distribution instructions](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app)
+3. Test the link on a clean site using the [judge setup](JUDGES.md). Confirm the link row moves to **Resolved** without a page refresh. Exercise Suggest, Create ticket, Ignore and Restore. Check Load more if enough rows are available.
+4. Record the walkthrough below and add the public YouTube URL and verified installation link to Devpost. If showing live push ingestion, configure `BITBUCKET_WEBHOOK_SECRET` in production, redeploy, and create a webhook with that secret using the demo installation's URL. The judge walkthrough uses **Scan now**.
+
 ## Seeding
 
 1. `cp .env.seed.example .env.seed` and fill in the six values (Jira token C, Bitbucket token B).
