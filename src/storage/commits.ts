@@ -1,6 +1,6 @@
 import { WhereConditions, kvs } from '@forge/kvs';
 import { TracebindError } from '../shared/errors';
-import type { CommitRecord, RepoRef, Resolution, SuggestionSet } from '../shared/types';
+import type { CommitRecord, RepoRef, Resolution, SuggestionSet, WaiveReason } from '../shared/types';
 import { commitKey, commitPrefix, hashPointerKey } from './keys';
 
 const MIN_PREFIX_LENGTH = 7;
@@ -33,6 +33,8 @@ function mergeWithExisting(incoming: CommitRecord, existing: CommitRecord | unde
   if (existing.resolvedIssueKey !== undefined) merged.resolvedIssueKey = existing.resolvedIssueKey;
   if (existing.resolvedBy !== undefined) merged.resolvedBy = existing.resolvedBy;
   if (existing.resolvedAt !== undefined) merged.resolvedAt = existing.resolvedAt;
+  if (existing.waiveReason !== undefined) merged.waiveReason = existing.waiveReason;
+  if (existing.waiveNote !== undefined) merged.waiveNote = existing.waiveNote;
   if (existing.suggestions !== undefined) merged.suggestions = existing.suggestions;
   return merged;
 }
@@ -98,13 +100,20 @@ export async function listByProject(
 export async function setResolution(
   id: string,
   resolution: Resolution,
-  extra: { issueKey?: string; accountId?: string } = {},
+  extra: { issueKey?: string; accountId?: string; waiveReason?: WaiveReason; waiveNote?: string } = {},
 ): Promise<CommitRecord> {
   const record = await requireCommit(id);
   const updated: CommitRecord = { ...record, resolution };
   delete updated.resolvedIssueKey;
   delete updated.resolvedBy;
   delete updated.resolvedAt;
+  // A waive reason only makes sense while the commit is ignored; restoring or linking clears it.
+  delete updated.waiveReason;
+  delete updated.waiveNote;
+  if (resolution === 'ignored') {
+    if (extra.waiveReason) updated.waiveReason = extra.waiveReason;
+    if (extra.waiveNote) updated.waiveNote = extra.waiveNote;
+  }
   if (resolution !== 'open') {
     updated.resolvedAt = new Date().toISOString();
     if (extra.accountId) updated.resolvedBy = extra.accountId;

@@ -1,5 +1,5 @@
 import type { Suggestion } from '../shared/types';
-import type { RankCandidate } from './heuristic';
+import type { RankCandidate, SiblingMap } from './heuristic';
 
 export interface PromptCommit {
   shortHash: string;
@@ -18,6 +18,8 @@ const MAX_PATHS = 50;
 const MAX_DIFF_BYTES = 4096;
 const MAX_SUGGESTIONS = 3;
 const REASON_LIMIT = 120;
+const MAX_SIBLING_MESSAGES = 2;
+const MAX_SIBLING_PATHS = 5;
 
 const SYSTEM_PROMPT = [
   'You match a git commit to the Jira issue it most likely implements.',
@@ -47,18 +49,31 @@ function block(name: string, body: string): string {
   return `===== BEGIN ${name} =====\n${neutralize(body)}\n===== END ${name} =====`;
 }
 
-function candidateLine(candidate: RankCandidate): string {
-  return `${candidate.key} | ${candidate.summary} | ${candidate.labels.join(', ')}`;
+// Evidence from commits already linked to the candidate: a strong hint about which files the issue touches.
+function siblingLines(candidate: RankCandidate, siblings: SiblingMap | undefined): string[] {
+  const info = siblings?.get(candidate.key);
+  if (!info) return [];
+  const lines: string[] = [];
+  const messages = info.messages.slice(0, MAX_SIBLING_MESSAGES);
+  const paths = [...info.files].slice(0, MAX_SIBLING_PATHS);
+  if (messages.length > 0) lines.push(`  linked commits: ${messages.join(' ; ')}`);
+  if (paths.length > 0) lines.push(`  linked commits touched: ${paths.join(', ')}`);
+  return lines;
 }
 
-export function buildPrompt(commit: PromptCommit, candidates: RankCandidate[]): Prompt {
+function candidateLine(candidate: RankCandidate, siblings?: SiblingMap): string {
+  const head = `${candidate.key} | ${candidate.summary} | ${candidate.labels.join(', ')}`;
+  return [head, ...siblingLines(candidate, siblings)].join('\n');
+}
+
+export function buildPrompt(commit: PromptCommit, candidates: RankCandidate[], siblings?: SiblingMap): Prompt {
   const files = commit.files.slice(0, MAX_PATHS).join('\n');
   const commitBody = `repo: ${commit.repo}\ncommit: ${commit.shortHash}\n${commit.message}`;
   const sections = [
     block('COMMIT', commitBody),
     block('PATHS', files || '(none)'),
     block('DIFF', truncateBytes(commit.diff ?? '', MAX_DIFF_BYTES) || '(none)'),
-    block('CANDIDATES', candidates.map(candidateLine).join('\n') || '(none)'),
+    block('CANDIDATES', candidates.map((candidate) => candidateLine(candidate, siblings)).join('\n') || '(none)'),
     'Pick the candidates this commit most likely belongs to. JSON only.',
   ];
   return { system: SYSTEM_PROMPT, user: sections.join('\n\n') };

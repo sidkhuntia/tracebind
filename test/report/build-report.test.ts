@@ -78,3 +78,29 @@ describe('buildReport', () => {
     expect(build([], 'javascript:1').storageXhtml).not.toContain('href=');
   });
 });
+
+describe('buildReport: waived section', () => {
+  const waived = (over: Partial<CommitRecord> = {}) =>
+    rec({ resolution: 'ignored', waiveReason: 'dependency', waiveNote: 'bump <lodash>', resolvedAt: '2026-12-15T00:00:00Z', ...over });
+
+  it('omits the section and the linked line when nothing is provided', () => {
+    const { storageXhtml } = build([]);
+    expect(storageXhtml).not.toContain('Waived with a reason');
+    expect(storageXhtml).not.toContain('Linked this week');
+  });
+
+  it('lists commit, reason label and escaped note', () => {
+    const { storageXhtml } = buildReport({ projectKey: 'SHOP', records: [], weekOf: '2026-12-14', waived: [waived()], linkedThisWeek: 0 });
+    expect(storageXhtml).toContain('<h2>Waived with a reason</h2>');
+    expect(storageXhtml).toContain('Dependency update');
+    expect(storageXhtml).toContain('bump &lt;lodash&gt;');
+    expect(storageXhtml).toContain('Linked this week: 0.');
+  });
+
+  it('falls back to Other and a dash for legacy waives without a reason', () => {
+    const legacy = waived({ waiveReason: undefined, waiveNote: undefined });
+    const { storageXhtml } = buildReport({ projectKey: 'SHOP', records: [], weekOf: '2026-12-14', waived: [legacy] });
+    expect(storageXhtml).toContain('<td>Other</td><td>—</td>');
+  });
+});
+

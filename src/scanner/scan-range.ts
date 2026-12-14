@@ -5,6 +5,8 @@ import { getProjectForRepo, getScanState, setScanState } from '../storage/settin
 import { TracebindError } from '../shared/errors';
 import { log } from '../shared/log';
 import type { BbCommit, CommitRecord, ScanJob } from '../shared/types';
+import { autoSuggestNewest } from './auto-suggest';
+import { detectAgent } from './detect-agent';
 import { classifyCommit, collectLookupKeys, type Classification, type ClassifyInput } from './classify';
 
 export interface ScanSummary {
@@ -16,6 +18,9 @@ export interface ScanSummary {
 }
 
 const DIFFSTAT_BATCH = 5;
+// Already-linked commits are only fetched for their file list (it powers sibling-commit ranking),
+// so cap them to keep a first scan well inside Bitbucket's rate limit.
+const MAX_LINKED_DIFFSTATS = 150;
 
 function toInput(commit: BbCommit, job: ScanJob): ClassifyInput {
   return { message: commit.message, branch: job.branch, parents: commit.parents };
@@ -38,6 +43,7 @@ function buildRecord(
   cls: Classification,
   files: string[],
 ): CommitRecord {
+  const agent = detectAgent(commit.message, commit.authorName, commit.authorEmail);
   return {
     projectKey,
     repo: job.repo,
@@ -53,6 +59,7 @@ function buildRecord(
     validKeys: cls.validKeys,
     badKeys: cls.badKeys,
     keyHint: cls.keyHint,
+    ...(agent ? { agent } : {}),
     resolution: 'open',
     scannedAt: new Date().toISOString(),
   };
@@ -64,11 +71,19 @@ async function inBatches<T>(items: T[], size: number, fn: (item: T) => Promise<v
   }
 }
 
-async function recordSuccess(job: ScanJob, newestHash: string | undefined): Promise<void> {
+async function recordSuccess(job: ScanJob, newestHash: string | undefined, processed: number): Promise<void> {
   const previous = await getScanState(job.repo);
+  const finishedAt = new Date().toISOString();
   // Only unbranched jobs (backfill, scan now) walk the main branch, so only they may move the cursor.
   const lastHash = !job.branch && newestHash ? newestHash : previous.lastHash;
-  await setScanState(job.repo, { lastHash, lastScanAt: new Date().toISOString() });
+  await setScanState(job.repo, {
+    lastHash,
+    lastScanAt: finishedAt,
+    running: false,
+    processed,
+    ...(previous.startedAt ? { startedAt: previous.startedAt } : {}),
+    finishedAt,
+  });
 }
 
 export async function scanRange(job: ScanJob): Promise<ScanSummary> {
@@ -86,7 +101,7 @@ export async function scanRange(job: ScanJob): Promise<ScanSummary> {
   });
   const summary: ScanSummary = { scanned: commits.length, linked: 0, mistyped: 0, nokey: 0, skipped: 0 };
   if (commits.length === 0) {
-    await recordSuccess(job, undefined);
+    await recordSuccess(job, undefined, 0);
     return summary;
   }
 
@@ -94,6 +109,8 @@ export async function scanRange(job: ScanJob): Promise<ScanSummary> {
   const lookupKeys = collectLookupKeys(commits.map((c) => toInput(c, job)), projectKeys);
   const issues = lookupKeys.length > 0 ? await bulkFetchIssues(lookupKeys) : { found: new Map(), missing: [] };
 
+  const saved: CommitRecord[] = [];
+  let linkedDiffstats = 0;
   await inBatches(commits, DIFFSTAT_BATCH, async (commit) => {
     const cls = classifyCommit(toInput(commit, job), projectKeys, issues);
     if ('skip' in cls) {
@@ -101,11 +118,22 @@ export async function scanRange(job: ScanJob): Promise<ScanSummary> {
       return;
     }
     summary[cls.status]++;
-    const files = cls.status === 'linked' ? [] : await filesFor(job, commit.hash);
-    await saveCommit(buildRecord(projectKey, job, commit, cls, files));
+    // Linked commits teach the ranker which files each issue touches, so fetch theirs too (capped).
+    const wantFiles = cls.status !== 'linked' || linkedDiffstats++ < MAX_LINKED_DIFFSTATS;
+    const files = wantFiles ? await filesFor(job, commit.hash) : [];
+    const record = buildRecord(projectKey, job, commit, cls, files);
+    await saveCommit(record);
+    saved.push(record);
   });
 
-  await recordSuccess(job, commits[0].hash);
+  await recordSuccess(job, commits[0].hash, summary.scanned);
   log('scan_done', { ...summary });
+  // Pre-match the newest untracked commits so reviewers open the page to ready answers.
+  // This never throws: a failed suggestion must not fail (or retry) a scan that already saved its data.
+  try {
+    await autoSuggestNewest(saved);
+  } catch {
+    log('auto_suggest_failed', { code: 'unexpected' });
+  }
   return summary;
 }

@@ -8,7 +8,17 @@ const KVS_PAGE_SIZE = 100;
 const MAX_PAGES = 20;
 
 export interface RepoConnection { repo: RepoRef; projectKey: string; connectedBy: string; connectedAt: string }
-export interface ScanState { lastHash?: string; lastScanAt?: string; lastError?: string }
+export interface ScanState {
+  lastHash?: string;
+  lastScanAt?: string;
+  lastError?: string;
+  /** True from the moment a scan job starts until it finishes or fails. */
+  running?: boolean;
+  /** Commits examined by the current (or most recent) scan job. */
+  processed?: number;
+  startedAt?: string;
+  finishedAt?: string;
+}
 export interface ReportSettings { spaceKey: string; spaceId: string; parentPageId?: string }
 
 type StoredConnection = Omit<RepoConnection, 'repo'>;

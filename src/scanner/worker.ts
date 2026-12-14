@@ -33,10 +33,20 @@ export function parseScanJob(body: unknown): ScanJob | undefined {
   return job;
 }
 
+// Lets the UI show "scanning..." while the job runs. A failure here must never block the scan itself.
+async function markRunning(repo: RepoRef): Promise<void> {
+  try {
+    const previous = await getScanState(repo);
+    await setScanState(repo, { ...previous, running: true, processed: 0, startedAt: new Date().toISOString() });
+  } catch {
+    log('scan_progress_not_recorded');
+  }
+}
+
 async function recordError(repo: RepoRef, err: unknown): Promise<void> {
   try {
     const previous = await getScanState(repo);
-    await setScanState(repo, { ...previous, lastError: toUserMessage(err) });
+    await setScanState(repo, { ...previous, running: false, finishedAt: new Date().toISOString(), lastError: toUserMessage(err) });
   } catch {
     log('scan_error_not_recorded');
   }
@@ -54,6 +64,7 @@ export async function scanWorker(event: AsyncEvent): Promise<InvocationError | v
     log('scan_job_invalid');
     return;
   }
+  await markRunning(job.repo);
   try {
     await scanRange(job);
   } catch (err) {

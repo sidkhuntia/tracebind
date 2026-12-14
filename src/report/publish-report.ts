@@ -25,6 +25,32 @@ async function collectOpenUntracked(projectKey: string): Promise<CommitRecord[]>
   return all;
 }
 
+const WEEK_MS = 7 * 86_400_000;
+
+// "This week" is the report week: Monday 00:00 UTC (weekOf) up to the next Monday, judged by resolvedAt.
+// Waives are listed in the week they were decided, so each decision shows up in exactly one report.
+async function collectWeekDecisions(projectKey: string, weekOf: string): Promise<{ waived: CommitRecord[]; linked: number }> {
+  const from = Date.parse(`${weekOf}T00:00:00Z`);
+  const inWeek = (r: CommitRecord): boolean => {
+    const at = r.resolvedAt ? Date.parse(r.resolvedAt) : NaN;
+    return at >= from && at < from + WEEK_MS;
+  };
+  const decided = (r: CommitRecord): boolean => r.resolution !== 'open' && inWeek(r);
+  const waived: CommitRecord[] = [];
+  let linked = 0;
+  let cursor: string | undefined;
+  for (let i = 0; i < MAX_PAGES; i += 1) {
+    const page = await listByProject(projectKey, decided, cursor, PAGE_LIMIT);
+    for (const r of page.records) {
+      if (r.resolution === 'ignored') waived.push(r);
+      else linked += 1;
+    }
+    cursor = page.nextCursor;
+    if (!cursor) break;
+  }
+  return { waived, linked };
+}
+
 const isHttp = (err: unknown, ...codes: number[]): boolean =>
   err instanceof TracebindError && codes.some((c) => err.code === `http_${c}`);
 
@@ -59,7 +85,9 @@ export async function publishReportForProject(projectKey: string, now: Date = ne
   const settings = await getReportSettings(projectKey);
   if (!settings) throw new TracebindError('report_not_configured', 'Set a Confluence space in Tracebind settings first.');
   const records = await collectOpenUntracked(projectKey);
-  const { title, storageXhtml } = buildReport({ projectKey, records, weekOf: weekStart(now) });
+  const weekOf = weekStart(now);
+  const decisions = await collectWeekDecisions(projectKey, weekOf);
+  const { title, storageXhtml } = buildReport({ projectKey, records, weekOf, waived: decisions.waived, linkedThisWeek: decisions.linked });
   const page = { title, storage: storageXhtml };
   const week = isoWeekKey(now);
   const existingId = await getReportPageId(projectKey, week);

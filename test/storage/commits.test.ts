@@ -95,3 +95,28 @@ describe('listByProject, setResolution, saveSuggestions', () => {
     await expect(setResolution('ws:shop-api:missing1', 'ignored')).rejects.toMatchObject({ code: 'commit_not_found' });
   });
 });
+
+describe('waive reasons', () => {
+  const base = (): CommitRecord => ({
+    projectKey: 'SHOP', repo: { workspace: 'ws', slug: 'api' }, hash: 'abcdef1234', shortHash: 'abcdef1', message: 'm', authorName: 'a',
+    date: '2026-12-01T00:00:00Z', url: 'u', files: [], status: 'nokey', validKeys: [], badKeys: [], resolution: 'open', scannedAt: 't',
+  });
+  const id = 'ws:api:abcdef1234';
+
+  it('stores the reason only while ignored and clears it on restore or link', async () => {
+    await saveCommit(base());
+    expect(await setResolution(id, 'ignored', { accountId: 'u', waiveReason: 'docs', waiveNote: 'readme' })).toMatchObject({ waiveReason: 'docs', waiveNote: 'readme' });
+    expect(await setResolution(id, 'open')).not.toHaveProperty('waiveReason');
+    await setResolution(id, 'ignored', { waiveReason: 'test' });
+    const linked = await setResolution(id, 'linked', { issueKey: 'SHOP-1', waiveReason: 'test' });
+    expect(linked).not.toHaveProperty('waiveReason');
+    expect(linked).not.toHaveProperty('waiveNote');
+  });
+
+  it('survives a rescan', async () => {
+    await saveCommit(base());
+    await setResolution(id, 'ignored', { waiveReason: 'revert', waiveNote: 'n' });
+    await saveCommit(base());
+    expect(await getCommitById(id)).toMatchObject({ resolution: 'ignored', waiveReason: 'revert', waiveNote: 'n' });
+  });
+});

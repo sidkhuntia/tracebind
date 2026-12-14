@@ -1,4 +1,4 @@
-import type { CommitRecord } from '../shared/types';
+import { WAIVE_REASON_LABELS, type CommitRecord } from '../shared/types';
 
 const MAX_ROWS_PER_REPO = 100;
 const EMPTY_STATE = 'No untracked commits this week.';
@@ -8,6 +8,10 @@ export interface ReportInput {
   records: CommitRecord[];
   weekOf: string;
   siteUrl?: string;
+  /** Commits waived (ignored) during the report week. Pre-filtered by the caller. */
+  waived?: CommitRecord[];
+  /** Commits linked or ticketed during the report week. Omit to leave the line out. */
+  linkedThisWeek?: number;
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -75,6 +79,30 @@ function groupByRepo(records: CommitRecord[]): Map<string, CommitRecord[]> {
   return groups;
 }
 
+const WAIVED_HEADERS = ['Commit', 'Message', 'Reason', 'Note'];
+const MAX_WAIVED_ROWS = 100;
+
+function waivedRow(r: CommitRecord): string {
+  const cells = [
+    link(r.url, r.shortHash),
+    escapeXml(r.message.split('\n')[0]),
+    escapeXml(WAIVE_REASON_LABELS[r.waiveReason ?? 'other']),
+    escapeXml(r.waiveNote ?? '—'),
+  ];
+  return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+}
+
+// Auditable record of commits a reviewer decided need no ticket, and why.
+function waivedSection(waived: CommitRecord[]): string {
+  if (waived.length === 0) return '';
+  const sorted = [...waived].sort((a, b) => b.date.localeCompare(a.date));
+  const shown = sorted.slice(0, MAX_WAIVED_ROWS);
+  const head = `<tr>${WAIVED_HEADERS.map((h) => `<th>${h}</th>`).join('')}</tr>`;
+  const extra = sorted.length - shown.length;
+  const more = extra > 0 ? `<p>and ${extra} more</p>` : '';
+  return `<h2>Waived with a reason</h2><table><tbody>${head}${shown.map(waivedRow).join('')}</tbody></table>${more}`;
+}
+
 function closingLine(projectKey: string, siteUrl?: string): string {
   const base = siteUrl ? safeHref(siteUrl) : undefined;
   const project = base ? link(`${base.replace(/\/$/, '')}/browse/${projectKey}`, projectKey) : escapeXml(projectKey);
@@ -82,12 +110,13 @@ function closingLine(projectKey: string, siteUrl?: string): string {
 }
 
 export function buildReport(input: ReportInput): { title: string; storageXhtml: string } {
-  const { projectKey, records, weekOf, siteUrl } = input;
+  const { projectKey, records, weekOf, siteUrl, waived = [], linkedThisWeek } = input;
   const title = `Tracebind: untracked work in ${projectKey}, week of ${weekOf}`;
   const groups = groupByRepo(records);
   const noKey = records.filter((r) => r.status !== 'mistyped').length;
   const mistyped = records.length - noKey;
   const summary = `<p>Open untracked commits: ${records.length} (${noKey} no key, ${mistyped} mistyped) across ${groups.size} ${groups.size === 1 ? 'repo' : 'repos'}.</p>`;
   const sections = groups.size === 0 ? `<p>${EMPTY_STATE}</p>` : [...groups].map(([n, rs]) => repoSection(n, rs)).join('');
-  return { title, storageXhtml: summary + sections + closingLine(projectKey, siteUrl) };
+  const linkedLine = linkedThisWeek === undefined ? '' : `<p>Linked this week: ${linkedThisWeek}.</p>`;
+  return { title, storageXhtml: summary + linkedLine + sections + waivedSection(waived) + closingLine(projectKey, siteUrl) };
 }

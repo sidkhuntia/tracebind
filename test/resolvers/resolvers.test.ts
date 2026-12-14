@@ -86,9 +86,19 @@ describe('listCommits', () => {
     expect(rows[0]).toEqual({
       id: id('1111111b'), shortHash: '1111111', url: 'https://bb/1111111b', firstLine: 'fix thing', authorName: 'Ada',
       date: '2026-12-09T00:00:00Z', status: 'nokey', badKeys: [], resolution: 'open', repo: 'ws/shop-api', topSuggestion: suggestion, suggestionSource: 'heuristic',
+      suggestionCount: 1, flagReason: 'No Jira key in the commit message',
     });
     const mistyped = (await listCommits(req({ tab: 'untracked' }))).rows.find((r) => r.shortHash === 'bbbbbbb');
     expect(mistyped).toMatchObject({ badKeys: ['shop-3'], keyHint: 'SHOP-3' });
+  });
+
+  it('labels AI-authored rows, computing the agent for older records', async () => {
+    await saveCommit(record('c1c1c1c1', { message: 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>' }));
+    await saveCommit(record('c2c2c2c2', { agent: 'Cursor' }));
+    const { rows } = await listCommits(req({ tab: 'untracked' }));
+    expect(rows.find((r) => r.shortHash === 'c1c1c1c')?.agent).toBe('Claude Code');
+    expect(rows.find((r) => r.shortHash === 'c2c2c2c')?.agent).toBe('Cursor');
+    expect(rows.find((r) => r.shortHash === 'aaaaaaa')).not.toHaveProperty('agent');
   });
 
   it('includes the resolved issue key on resolved rows', async () => {
@@ -104,6 +114,42 @@ describe('ignore and restore', () => {
     expect((await getCommitById(id('aaaaaaa1')))?.resolvedBy).toBe('user-1');
     await restoreCommit(req({ id: id('aaaaaaa1') }));
     expect((await getCommitById(id('aaaaaaa1')))?.resolution).toBe('open');
+  });
+
+  it('stores a trimmed waive reason and note, and restore clears them', async () => {
+    await ignoreCommit(req({ id: id('aaaaaaa1'), reason: 'docs', note: '  README tweak  ' }));
+    const stored = await getCommitById(id('aaaaaaa1'));
+    expect(stored).toMatchObject({ resolution: 'ignored', waiveReason: 'docs', waiveNote: 'README tweak' });
+    const { rows } = await listCommits(req({ tab: 'ignored' }));
+    expect(rows.find((r) => r.shortHash === 'aaaaaaa')).toMatchObject({ waiveReason: 'docs', waiveNote: 'README tweak', resolvedBy: 'user-1', resolvedAt: expect.any(String) });
+    await restoreCommit(req({ id: id('aaaaaaa1') }));
+    const restored = await getCommitById(id('aaaaaaa1'));
+    expect(restored).not.toHaveProperty('waiveReason');
+    expect(restored).not.toHaveProperty('waiveNote');
+  });
+
+  it('defaults the reason to other and accepts no note', async () => {
+    await ignoreCommit(req({ id: id('aaaaaaa1') }));
+    const stored = await getCommitById(id('aaaaaaa1'));
+    expect(stored?.waiveReason).toBe('other');
+    expect(stored).not.toHaveProperty('waiveNote');
+  });
+
+  it.each([
+    [{ reason: 'bogus' }],
+    [{ reason: 42 }],
+    [{ reason: 'docs', note: 'x'.repeat(201) }],
+    [{ reason: 'docs', note: 12 }],
+  ])('rejects an invalid waive payload %j and leaves the commit open', async (extra) => {
+    const result = await safe(ignoreCommit)(req({ id: id('aaaaaaa1'), ...extra }));
+    expect(result.ok).toBe(false);
+    expect((await getCommitById(id('aaaaaaa1')))?.resolution).toBe('open');
+  });
+
+  it('keeps the waive reason when a rescan refreshes the record', async () => {
+    await ignoreCommit(req({ id: id('aaaaaaa1'), reason: 'revert', note: 'oops' }));
+    await saveCommit(record('aaaaaaa1', { date: '2026-12-05T00:00:00Z' }));
+    expect(await getCommitById(id('aaaaaaa1'))).toMatchObject({ resolution: 'ignored', waiveReason: 'revert', waiveNote: 'oops' });
   });
 
   it('refuses a commit from another project', async () => {
@@ -210,9 +256,31 @@ describe('getOverview', () => {
     const overview = await getOverview(req());
     expect(overview).toMatchObject({
       projectKey: 'SHOP', isAdmin: true, lastScanAt: '2026-12-06T00:00:00Z', reportSpaceKey: 'ENG',
-      counts: { nokey: 1, mistyped: 1, linked: 1 },
-      repos: [{ ...repo, lastScanAt: '2026-12-06T00:00:00Z', lastError: 'Bitbucket (401) rejected the token.' }],
+      counts: { untracked: 2, nokey: 1, mistyped: 1, aiAuthored: 0, readyToLink: 0 },
+      countsCapped: false,
+      accuracy: { decided: 0, topMatch: 0 },
+      repos: [{ ...repo, lastScanAt: '2026-12-06T00:00:00Z', lastError: 'Bitbucket (401) rejected the token.', scan: { running: false, processed: 0 } }],
     });
+  });
+
+  it('counts AI-authored and ready-to-link commits and top-suggestion accuracy', async () => {
+    const sug = (issueKey: string, confidence: number) => ({ items: [{ issueKey, summary: 's', confidence, reason: 'r' }], source: 'llm' as const, createdAt: 't' });
+    await saveCommit(record('a1a1a1a1', { agent: 'Claude Code', suggestions: sug('SHOP-5', 90) }));
+    await saveCommit(record('a2a2a2a2', { message: 'x\n\nCo-Authored-By: Claude <noreply@anthropic.com>', suggestions: sug('SHOP-5', 60) }));
+    await saveCommit(record('a3a3a3a3', { resolution: 'linked', resolvedIssueKey: 'SHOP-7', suggestions: sug('SHOP-7', 90) }));
+    await saveCommit(record('a4a4a4a4', { resolution: 'linked', resolvedIssueKey: 'SHOP-8', suggestions: sug('SHOP-7', 90) }));
+    await saveCommit(record('a5a5a5a5', { resolution: 'linked', resolvedIssueKey: 'SHOP-8' }));
+    const overview = await getOverview(req());
+    expect(overview.counts).toEqual({ untracked: 4, nokey: 3, mistyped: 1, aiAuthored: 2, readyToLink: 1 });
+    expect(overview.accuracy).toEqual({ decided: 2, topMatch: 1 });
+  });
+
+  it('reports per-repo scan progress and hides a stale running flag', async () => {
+    await connectRepo(req(repo));
+    await setScanState(repo, { running: true, processed: 12, startedAt: new Date().toISOString() });
+    expect((await getOverview(req())).repos[0].scan).toMatchObject({ running: true, processed: 12 });
+    await setScanState(repo, { running: true, processed: 12, startedAt: '2026-01-01T00:00:00Z' });
+    expect((await getOverview(req())).repos[0].scan.running).toBe(false);
   });
 
   it('fails cleanly when the page has no project context', async () => {

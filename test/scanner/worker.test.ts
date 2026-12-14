@@ -30,6 +30,24 @@ describe('parseScanJob', () => {
   );
 });
 
+describe('scanWorker progress', () => {
+  it('marks the repo as running before the scan starts', async () => {
+    await scanWorker(event(body));
+    expect(setScanState).toHaveBeenCalledWith(
+      body.repo,
+      expect.objectContaining({ lastHash: 'h', running: true, processed: 0, startedAt: expect.any(String) }),
+    );
+    const order = [vi.mocked(setScanState).mock.invocationCallOrder[0], vi.mocked(scanRange).mock.invocationCallOrder[0]];
+    expect(order[0]).toBeLessThan(order[1]);
+  });
+
+  it('still scans when the progress write fails', async () => {
+    vi.mocked(setScanState).mockRejectedValue(new Error('kvs down'));
+    await expect(scanWorker(event(body))).resolves.toBeUndefined();
+    expect(scanRange).toHaveBeenCalled();
+  });
+});
+
 describe('scanWorker', () => {
   it('runs the scan from event.body', async () => {
     await expect(scanWorker(event(body))).resolves.toBeUndefined();
@@ -44,7 +62,10 @@ describe('scanWorker', () => {
   it('records the error and does not retry for a non-retryable TracebindError', async () => {
     vi.mocked(scanRange).mockRejectedValue(new TracebindError('http_401', 'Bitbucket rejected the token'));
     await expect(scanWorker(event(body))).resolves.toBeUndefined();
-    expect(setScanState).toHaveBeenCalledWith(body.repo, { lastHash: 'h', lastError: 'Bitbucket rejected the token' });
+    expect(setScanState).toHaveBeenLastCalledWith(
+      body.repo,
+      expect.objectContaining({ lastHash: 'h', lastError: 'Bitbucket rejected the token', running: false }),
+    );
   });
 
   it('retries temporary upstream failures within the same retry budget', async () => {
@@ -62,7 +83,7 @@ describe('scanWorker', () => {
     vi.mocked(scanRange).mockRejectedValue(new Error('secret internals'));
     expect(await scanWorker(event(body, 0))).toMatchObject({ _retry: true });
     expect(await scanWorker(event(body, 3))).toBeUndefined();
-    expect(vi.mocked(setScanState).mock.calls[0][1].lastError).not.toContain('secret internals');
+    expect(vi.mocked(setScanState).mock.calls.at(-1)?.[1].lastError).not.toContain('secret internals');
   });
 
   it('survives a failure while recording the error', async () => {

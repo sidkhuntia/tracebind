@@ -1,8 +1,10 @@
+import { detectAgent } from '../scanner/detect-agent';
+import { flagReasonFor } from '../scanner/flag-reason';
 import { TracebindError } from '../shared/errors';
-import type { CommitRecord, CommitRow } from '../shared/types';
+import { WAIVE_NOTE_MAX, WAIVE_REASONS, type CommitRecord, type CommitRow, type WaiveReason } from '../shared/types';
 import { getCommitById, listByProject, setResolution } from '../storage/commits';
 import { accountIdFrom, projectKeyFrom, type ResolverRequest } from './context';
-import type { CommitPage, CommitTab } from './types';
+import type { CommitPage, CommitTab, IgnoreCommitInput } from './types';
 
 const PAGE_SIZE = 50;
 
@@ -11,6 +13,9 @@ const TAB_FILTERS: Record<CommitTab, (r: CommitRecord) => boolean> = {
   ignored: (r) => r.resolution === 'ignored',
   resolved: (r) => r.resolution === 'linked' || r.resolution === 'created',
 };
+
+export const agentOf = (record: CommitRecord): string | undefined =>
+  record.agent ?? detectAgent(record.message, record.authorName);
 
 export function toCommitRow(record: CommitRecord): CommitRow {
   const row: CommitRow = {
@@ -22,15 +27,24 @@ export function toCommitRow(record: CommitRecord): CommitRow {
     date: record.date,
     status: record.status,
     badKeys: record.badKeys,
+    flagReason: flagReasonFor(record),
     resolution: record.resolution,
     repo: `${record.repo.workspace}/${record.repo.slug}`,
   };
   if (record.keyHint) row.keyHint = record.keyHint;
   if (record.resolvedIssueKey) row.resolvedIssueKey = record.resolvedIssueKey;
-  const top = record.suggestions?.items[0];
-  if (top) {
-    row.topSuggestion = top;
-    row.suggestionSource = record.suggestions?.source;
+  if (record.resolvedBy) row.resolvedBy = record.resolvedBy;
+  if (record.resolvedAt) row.resolvedAt = record.resolvedAt;
+  if (record.waiveReason) row.waiveReason = record.waiveReason;
+  if (record.waiveNote) row.waiveNote = record.waiveNote;
+  // Records scanned before agent detection existed lack the field, so compute it on the fly.
+  const agent = agentOf(record);
+  if (agent) row.agent = agent;
+  if (record.suggestions) {
+    row.suggestionCount = record.suggestions.items.length;
+    row.suggestionSource = record.suggestions.source;
+    const top = record.suggestions.items[0];
+    if (top) row.topSuggestion = top;
   }
   return row;
 }
@@ -58,12 +72,29 @@ async function loadOwnCommit(req: ResolverRequest<{ id?: unknown }>): Promise<{ 
   return { id, record };
 }
 
-export async function ignoreCommit(req: ResolverRequest<{ id?: unknown }>): Promise<Record<string, never>> {
+function parseWaive(payload: IgnoreCommitInput | undefined): { reason: WaiveReason; note?: string } {
+  const reason = payload?.reason ?? 'other';
+  if (typeof reason !== 'string' || !(WAIVE_REASONS as string[]).includes(reason)) {
+    throw new TracebindError('invalid_waive_reason', 'Choose a reason from the list, then try again.');
+  }
+  const rawNote = payload?.note;
+  if (rawNote !== undefined && rawNote !== null && typeof rawNote !== 'string') {
+    throw new TracebindError('invalid_waive_note', 'The note must be text.');
+  }
+  const note = typeof rawNote === 'string' ? rawNote.trim() : '';
+  if (note.length > WAIVE_NOTE_MAX) {
+    throw new TracebindError('waive_note_too_long', `Keep the note to ${WAIVE_NOTE_MAX} characters or fewer.`);
+  }
+  return { reason: reason as WaiveReason, ...(note ? { note } : {}) };
+}
+
+export async function ignoreCommit(req: ResolverRequest<IgnoreCommitInput>): Promise<Record<string, never>> {
+  const waive = parseWaive(req.payload);
   const { id, record } = await loadOwnCommit(req);
   if (record.resolution !== 'open') {
     throw new TracebindError('not_open', 'That commit is already resolved or ignored. Reload the page to see its current state.');
   }
-  await setResolution(id, 'ignored', { accountId: accountIdFrom(req) });
+  await setResolution(id, 'ignored', { accountId: accountIdFrom(req), waiveReason: waive.reason, waiveNote: waive.note });
   return {};
 }
 

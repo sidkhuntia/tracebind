@@ -39,6 +39,25 @@ describe('publishReportForProject', () => {
     expect(m.setReportPageId).toHaveBeenCalledWith('SHOP', '2026-W51', 'p1');
   });
 
+  it('lists waives and linked commits decided during the report week only', async () => {
+    const all = [
+      record({ resolution: 'ignored', shortHash: 'wvd1111', waiveReason: 'docs', waiveNote: 'README only', resolvedAt: '2026-12-15T10:00:00Z' }),
+      record({ resolution: 'ignored', shortHash: 'old2222', waiveReason: 'revert', resolvedAt: '2026-12-07T10:00:00Z' }),
+      record({ resolution: 'linked', resolvedIssueKey: 'SHOP-1', resolvedAt: '2026-12-16T08:00:00Z' }),
+      record({ resolution: 'created', resolvedIssueKey: 'SHOP-2', resolvedAt: '2026-12-20T23:59:00Z' }),
+      record({ resolution: 'linked', resolvedIssueKey: 'SHOP-3', resolvedAt: '2026-12-21T00:00:00Z' }),
+    ];
+    m.listByProject.mockImplementation(async (_p, filter) => ({ records: all.filter(filter) }));
+    await publishReportForProject('SHOP', NOW);
+    const storage = m.createPage.mock.calls[0][0].storage as string;
+    expect(storage).toContain('Waived with a reason');
+    expect(storage).toContain('wvd1111');
+    expect(storage).toContain('Docs only');
+    expect(storage).toContain('README only');
+    expect(storage).not.toContain('old2222');
+    expect(storage).toContain('Linked this week: 2.');
+  });
+
   it('updates the existing page with version + 1', async () => {
     m.getReportPageId.mockResolvedValue('p9');
     m.getPageVersion.mockResolvedValue(4);
@@ -85,7 +104,8 @@ describe('publishReportForProject', () => {
       .mockResolvedValueOnce({ records: [record({})], nextCursor: 'c1' })
       .mockResolvedValueOnce({ records: [record({ shortHash: 'def5678' })] });
     await publishReportForProject('SHOP', NOW);
-    expect(m.listByProject).toHaveBeenCalledTimes(2);
+    // Two pages of open commits, plus one sweep for this week's waived and linked decisions.
+    expect(m.listByProject).toHaveBeenCalledTimes(3);
     expect(m.createPage.mock.calls[0][0].storage).toContain('def5678');
   });
 });
