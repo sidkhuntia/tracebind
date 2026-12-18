@@ -29,6 +29,9 @@ importers:
       '@forge/resolver':
         specifier: ^2.0.2
         version: 2.0.2(typescript@7.0.2)
+      '@forge/teamwork-graph':
+        specifier: ^5.4.2
+        version: 5.4.2(typescript@7.0.2)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -835,6 +838,14 @@ packages:
 
   '@forge/resolver@2.0.2':
     resolution: {integrity: sha512-LIAW/lS/1prKWhO3KPj9uaOSIvXL8Sv0vFHuW6yEHKRcAVF8vt7qDDVmkQwAsnx74QtRywDzN7UZuzeNKqhq0g==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@forge/teamwork-graph@5.4.2':
+    resolution: {integrity: sha512-aEtybHgfdFnofHmfK+j/xYGp19dMiRI+BhpkyH7V9/ksGaZPROmIfHSm55phBgqAP3Z2Xp9XDXq2L6usNJjHhg==}
     peerDependencies:
       typescript: '>=5.0.0'
     peerDependenciesMeta:
@@ -3665,6 +3676,12 @@ snapshots:
       - supports-color
 
   '@forge/resolver@2.0.2(typescript@7.0.2)':
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@forge/teamwork-graph@5.4.2(typescript@7.0.2)':
+    dependencies:
+      '@forge/api': 8.6.0(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
 

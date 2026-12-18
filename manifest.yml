@@ -113,6 +113,10 @@ modules:
       model:
         - claude
   webtrigger:
+    - key: graph-spike-push
+      function: graph-spike-fn
+      response:
+        type: dynamic
     - key: bitbucket-push
       function: webhook-fn
       urlFormat: v2
@@ -129,7 +133,23 @@ modules:
     - key: weekly-report
       function: weekly-report-fn
       interval: week
+  graph:connector:
+    - key: tracebind-graph-connector
+      name: Tracebind commit links
+      icons:
+        light: https://bitbucket.org/favicon.ico
+        dark: https://bitbucket.org/favicon.ico
+      objectTypes:
+        - atlassian:commit
+        - atlassian:repository
+      datasource:
+        onConnectionChange:
+          function: graph-connection-fn
   function:
+    - key: graph-connection-fn
+      handler: index.onConnectionChange
+    - key: graph-spike-fn
+      handler: index.graphSpikePush
     - key: suggest-issue-fn
       handler: index.suggestIssueAction
     - key: suggest-change-fn
@@ -165,6 +185,9 @@ permissions:
     - read:space:confluence
     - read:page:confluence
     - write:page:confluence
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
   external:
     fetch:
       backend:
