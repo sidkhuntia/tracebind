@@ -28,7 +28,7 @@ Use a Jira Cloud site where you are a site admin and can create or administer a 
 
 This needs Claude Code, a Jira site admin account and about 10 minutes. `rovo:mcp` and external MCP clients are Preview features in Forge, so the steps can change.
 
-1. In admin.atlassian.com, open **Apps → Sites →** your site **→ Connected apps → Tracebind → Tools**. Enable the four tools.
+1. In admin.atlassian.com, open **Apps → Sites →** your site **→ Connected apps →** the Tracebind app (listed as `tracebind`) **→ Details**. Under **Tools**, choose **Enable tools** and confirm. One switch exposes all four tools.
 2. In a terminal, add the server, start Claude Code, run `/mcp`, and sign in with Atlassian.
 
    ```sh

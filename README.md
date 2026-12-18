@@ -57,7 +57,7 @@ Tracebind exposes four tools through a `rovo:mcp` module, so a coding agent can 
 
 Setup:
 
-1. A Jira site admin enables the tools in admin.atlassian.com → **Apps → Sites →** (the site) **→ Connected apps → Tracebind → Tools**.
+1. A Jira site admin enables the tools in admin.atlassian.com → **Apps → Sites →** (the site) **→ Connected apps →** the Tracebind app **→ Details → Tools → Enable tools**. One switch exposes all four tools. If the endpoint then refuses to list tools while Confluence is connected, disconnect Confluence, turn the tools off and on again, and reconnect it.
 2. Add the server to Claude Code, then run `/mcp` and sign in with Atlassian. The tools run with your own permissions.
 
    ```sh

@@ -14,7 +14,7 @@ Shipped beyond the plan, in development version 2.7.0:
 - An overview with counts, suggestion accuracy and scan progress.
 - A project page UX pass (one-click Link to KEY, confidence lozenge, first-run steps, filters, waive and bulk review modals), being finished now.
 
-Not done: production deploy, distribution link and the demo video (see `next steps.markdown`).
+Not done at the time of writing: production deploy, distribution link and the demo video. Later status lives in `docs/DEMO.md` and `docs/SUBMISSION.md`.
 
 Teamwork Graph decision: evaluated and not shipped. Author-based context needs commit authors mapped to Atlassian accounts, and the demo repository's authors are not. The Teamwork Graph API runs only as the user and needs organization-admin approval for its scopes. The connector needs an admin-configured connection and is in early access. The submission enters Best Agents and Best app with Atlassian MCP instead.
 

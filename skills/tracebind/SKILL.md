@@ -12,7 +12,7 @@ Tracebind is an Atlassian Forge app. It exposes four MCP tools: `suggest_issue_f
 1. Add the server to Claude Code:
    `claude mcp add --transport http tracebind https://mcp.atlassian.com/forge/80f410b1-6456-4687-bbc6-f8fcf097db47`
 2. Run `/mcp` and sign in to Atlassian when asked (OAuth).
-3. A Jira site admin must enable the tools first: admin.atlassian.com, Apps, Sites, (your site), Connected apps, Tracebind, Tools.
+3. A Jira site admin must enable the tools first: admin.atlassian.com, Apps, Sites, (your site), Connected apps, the Tracebind app, Details, Tools, Enable tools.
 4. Find the Jira project key: it is the letters before the dash in any issue key (SHOP in SHOP-12), or ask the user. Never guess it.
 
 ## Before committing

@@ -1,5 +1,7 @@
 # Tracebind demo
 
+For a shot-by-shot recording runbook with exact clicks and narration, see [RECORDING.md](RECORDING.md).
+
 ## Verify the production release
 
 1. Create a Bitbucket repository access token with **Repository Read** on `tracebind-demo/shop-api`. From the app root, set it at the encrypted Forge prompt and deploy.
@@ -11,7 +13,7 @@
 
 2. In the [Atlassian developer console](https://developer.atlassian.com/console/myapps), open **Tracebind → Distribution → Distribution controls → Edit**. Choose **Sharing**, fill in the app details, save, and copy the Jira installation link. Confluence reporting uses an optional connection on the same site. [Forge distribution instructions](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app)
 3. Test the link on a clean site using the [judge setup](JUDGES.md). Confirm the link row moves to **Resolved** without a page refresh. Exercise Link to KEY, Suggest, Create ticket, Waive and Restore. Open **Review matches** and link two rows. Check Load more if enough rows are available.
-4. Check the agent surfaces on that site. In Rovo Chat, ask for a suggestion, then say "link it to KEY" and confirm that Rovo asks before it links. In admin.atlassian.com, enable the four tools under **Connected apps → Tracebind → Tools**, add the server in Claude Code, and call `suggest_issue_for_change`. Check that `link_commit` writes as your own account.
+4. Check the agent surfaces on that site. In Rovo Chat, ask for a suggestion, then say "link it to KEY" and confirm that Rovo asks before it links. In admin.atlassian.com, enable the tools under **Connected apps → tracebind → Details → Tools**, add the server in Claude Code, and call `suggest_issue_for_change`. Check that `link_commit` writes as your own account.
 5. Record the walkthrough below and add the public YouTube URL and verified installation link to Devpost. If showing live push ingestion, configure `BITBUCKET_WEBHOOK_SECRET` in production, redeploy, and create a webhook with that secret using the demo installation's URL. The judge walkthrough uses **Scan now**.
 
 ## Seeding
@@ -31,7 +33,7 @@ For the opening shot, let Claude Code make one more real change in `demo-repo/` 
 
 ## Before recording
 
-Use a dedicated demo site. Connect the seeded repository, run **Scan now** and refresh after it finishes. Wait for auto-suggest. Auto-suggest covers up to 50 open commits per scan, including older ones, so check that the rows you will use have a suggestion. At least three rows should be ready to link (confidence of 85 or more) for the bulk step. Save the report space and confirm Rovo is available. Enable the four tools under **Connected apps**, add the server in Claude Code, and run `/mcp` once so you are signed in. Copy `skills/tracebind/` into the demo repository's `.claude/skills/`. Use the actual Jira keys from the seed map. Have Bitbucket, Jira, Confluence and a terminal open.
+Use a dedicated demo site. Connect the seeded repository, run **Scan now** and refresh after it finishes. Wait for auto-suggest. Auto-suggest covers up to 50 open commits per scan, including older ones, so check that the rows you will use have a suggestion. At least three rows should be ready to link (confidence of 85 or more) for the bulk step. Save the report space and confirm Rovo is available. Enable the tools under **Connected apps → tracebind → Details → Tools**, add the server in Claude Code, and run `/mcp` once so you are signed in. Copy `skills/tracebind/` into the demo repository's `.claude/skills/`. Use the actual Jira keys from the seed map. Have Bitbucket, Jira, Confluence and a terminal open.
 
 ## Video script (3:30–4:00)
 
