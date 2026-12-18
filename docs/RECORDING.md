@@ -2,7 +2,7 @@
 
 Target length 3:50. Devpost needs a public YouTube video under five minutes. Record each scene as its own clip and join them afterwards. A retake then costs one scene, not the whole video.
 
-The full timing table lives in [DEMO.md](DEMO.md). This file is the runbook: what to prepare, what to click and what to say.
+The word-for-word narration is in [SCRIPT.md](SCRIPT.md). The full timing table lives in [DEMO.md](DEMO.md). This file is the runbook: what to prepare, what to click and what to say.
 
 ## 1. Set up once (about 20 minutes)
 
